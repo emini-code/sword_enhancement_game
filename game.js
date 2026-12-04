@@ -1,6 +1,6 @@
-/* 검강화게임 v34.08 - 핵심 게임 로직 */
+/* 검강화게임 v34.09 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.08';
+        const GAME_VERSION = 'v34.09';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -679,6 +679,10 @@
         let rescueShards = [];
 
         let quizStreak = 0;
+        let quizTotalAnswered = 0;
+        let quizTotalCorrect = 0;
+        const QUIZ_ACCURACY_MIN_QUESTIONS = 10;
+        let wrongRevealTimerId = null;
         let activeBuffs = { success: 0, fail_reduce: 0 };
         let maintainStreak = 0;
         let isFever = false;
@@ -785,6 +789,8 @@
                 solvedRequiredQs: Array.from(solvedRequiredQs),
                 activeBuffs,
                 quizStreak,
+                quizTotalAnswered,
+                quizTotalCorrect,
                 maintainStreak,
                 playerStats,
                 totalGoldEarned: playerStats.totalGoldEarned
@@ -826,6 +832,8 @@
                 };
             }
             quizStreak = Number(state.quizStreak) || 0;
+            quizTotalAnswered = Number(state.quizTotalAnswered) || 0;
+            quizTotalCorrect = Number(state.quizTotalCorrect) || 0;
             maintainStreak = Number(state.maintainStreak) || 0;
             if (state.playerStats && typeof state.playerStats === 'object') {
                 playerStats = { ...playerStats, ...state.playerStats };
@@ -1398,6 +1406,50 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             rescueCoinOutcomeSaved = null;
         }
 
+        function getQuizAccuracyInfo() {
+            const total = quizTotalAnswered;
+            const correct = quizTotalCorrect;
+            const rate = total > 0 ? Math.round((correct / total) * 1000) / 10 : 100;
+            const isApplied = total >= QUIZ_ACCURACY_MIN_QUESTIONS;
+            if (!isApplied) {
+                return { total, correct, rate, isApplied: false, mult: 1.0, tier: '기본', color: '#7f8c8d' };
+            }
+            if (rate >= 90) return { total, correct, rate, isApplied: true, mult: 1.2, tier: '우수', color: '#27ae60' };
+            if (rate >= 70) return { total, correct, rate, isApplied: true, mult: 1.0, tier: '보통', color: '#2980b9' };
+            if (rate >= 50) return { total, correct, rate, isApplied: true, mult: 0.7, tier: '주의', color: '#e67e22' };
+            return { total, correct, rate, isApplied: true, mult: 0.3, tier: '찍기 주의', color: '#c0392b' };
+        }
+
+        function updateQuizAccuracyUI() {
+            const bar = document.getElementById('quiz-accuracy-bar');
+            if (!bar) return;
+            const info = getQuizAccuracyInfo();
+            if (isRequiredQuiz || isRescueQuiz || !info.isApplied) {
+                bar.style.display = 'none';
+                return;
+            }
+            bar.style.display = 'block';
+            bar.style.borderColor = info.color;
+            bar.innerHTML = `📊 정답률: <span style="color:${info.color};">${info.rate.toFixed(1)}%</span> (${info.correct}/${info.total}) · 보상 배율 <span style="color:${info.color};">x${info.mult.toFixed(1)} (${info.tier})</span>`;
+        }
+
+        function clearWrongRevealTimer() {
+            if (wrongRevealTimerId !== null) {
+                clearInterval(wrongRevealTimerId);
+                wrongRevealTimerId = null;
+            }
+        }
+
+        function getCorrectAnswerDisplay(quizObj) {
+            if (!quizObj) return '';
+            const ansKey = String(quizObj.a ?? '').trim();
+            const choiceVal = quizObj['c' + ansKey];
+            if (choiceVal !== undefined && choiceVal !== null && String(choiceVal).trim() !== '') {
+                return String(choiceVal);
+            }
+            return ansKey;
+        }
+
         function openQuiz() {
             if (isInitialRequiredLocked()) return;
             stopRescueQuizTimer();
@@ -1454,6 +1506,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
 
         function closeQuiz() {
             stopRescueQuizTimer();
+            clearWrongRevealTimer();
             const wasUnresolvedRescue = isRescueQuiz && !rescueQuizResolved;
             document.getElementById('quiz-modal').style.display = 'none';
             currentQuiz = null;
@@ -1590,8 +1643,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             quizPlayEl.scrollTop = 0;
             document.getElementById('quiz-question').style.display = 'block'; 
             document.getElementById('quiz-question').innerHTML = `Q. ${currentQuiz.q}`;
+            clearWrongRevealTimer();
             document.getElementById('quiz-streak').innerText = `🔥 연속 정답: ${quizStreak}`;
             updateStreakGaugeUI();
+            updateQuizAccuracyUI();
             if (!isRequiredQuiz && !isRescueQuiz) {
                 document.getElementById('quiz-info-msg').style.display = 'none';
                 document.getElementById('quiz-streak').style.display = 'none';
@@ -1700,9 +1755,16 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
 
             if (isCorrect) {
                 playerStats.problemsSolved++;
+                let accInfo = getQuizAccuracyInfo();
+                if (!isRequiredQuiz) {
+                    quizTotalAnswered++;
+                    quizTotalCorrect++;
+                    accInfo = getQuizAccuracyInfo();
+                }
                 let reward = 250;
                 let mult = Math.max(1, sacrificedLevel / 10);
-                reward = Math.round(reward * mult * 10) / 10;
+                const accMult = (!isRequiredQuiz && accInfo.isApplied) ? accInfo.mult : 1.0;
+                reward = Math.round(reward * mult * accMult * 10) / 10;
                 const isInitialRequired = isRequiredQuiz && pendingUnlockTier && pendingUnlockTier.cap === 0;
                 
                 if (!isInitialRequired) {
@@ -1788,9 +1850,11 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     }
                     updateTierLockUI();
                 } else {
+                    const accTag = accInfo.isApplied ? ` · 정답률 x${accInfo.mult.toFixed(1)}` : '';
                     resultMsg.innerHTML = streakRewardMsg
-                        ? `정답입니다! (+${reward}G)<br><span style="color:#8e44ad; display:inline-block; margin-top:8px;">${streakRewardMsg}</span>`
-                        : `정답입니다! (+${reward}G)`;
+                        ? `정답입니다! (+${reward}G${accTag})<br><span style="color:#8e44ad; display:inline-block; margin-top:8px;">${streakRewardMsg}</span>`
+                        : `정답입니다! (+${reward}G${accTag})`;
+                    updateQuizAccuracyUI();
                     successActions.innerHTML = `
                         <button class="quiz-btn" onclick="startRandomQuiz()" style="background:#27ae60; color:white; margin:0; flex:1;">계속 풀기</button>
                         <button class="quiz-btn" onclick="closeQuiz()" style="background:#e74c3c; color:white; margin:0; flex:1;">그만 풀기</button>
@@ -1835,11 +1899,44 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                         document.getElementById('quiz-answer-input').focus();
                     }
                 } else {
-                    addLog(`[오답] 기회를 모두 소진했습니다. 연속 정답이 초기화됩니다.`, "c-f");
+                    quizTotalAnswered++;
                     quizStreak = 0;
-                    document.getElementById('custom-alert-message').innerText = "기회를 모두 소진했습니다!\n연속 정답이 초기화됩니다.";
-                    document.getElementById('custom-alert-modal').style.display = 'flex';
-                    closeQuiz();
+                    const correctAnsText = getCorrectAnswerDisplay(currentQuiz);
+                    addLog(`[오답] 기회를 모두 소진했습니다. (정답: ${correctAnsText}) 연속 정답이 초기화됩니다.`, "c-f");
+
+                    document.getElementById('quiz-input-area').style.display = 'none';
+                    document.getElementById('quiz-choices').style.display = 'none';
+                    document.getElementById('quiz-abandon-btn').style.display = 'none';
+                    updateQuizAccuracyUI();
+
+                    const resultMsg = document.getElementById('quiz-result-message');
+                    resultMsg.style.color = '#c0392b';
+                    resultMsg.innerHTML = `❌ 기회를 모두 소진했습니다! (연속 정답 초기화)<div class="quiz-correct-answer-box">💡 정답: <strong>${correctAnsText}</strong></div>`;
+
+                    const successActions = document.getElementById('quiz-success-actions');
+                    let remainSec = 3;
+                    successActions.innerHTML = `<button id="btn-wrong-confirm" class="quiz-btn" disabled style="background:#95a5a6; color:white; margin:0; flex:1; cursor:not-allowed;">⏳ 정답 확인 중... (${remainSec}초)</button>`;
+                    successActions.style.display = 'flex';
+
+                    clearWrongRevealTimer();
+                    wrongRevealTimerId = setInterval(() => {
+                        remainSec--;
+                        const btn = document.getElementById('btn-wrong-confirm');
+                        if (!btn) {
+                            clearWrongRevealTimer();
+                            return;
+                        }
+                        if (remainSec > 0) {
+                            btn.innerText = `⏳ 정답 확인 중... (${remainSec}초)`;
+                        } else {
+                            clearWrongRevealTimer();
+                            btn.disabled = false;
+                            btn.style.background = '#e74c3c';
+                            btn.style.cursor = 'pointer';
+                            btn.innerText = '확인 (닫기)';
+                            btn.onclick = closeQuiz;
+                        }
+                    }, 1000);
                     triggerAutoSave();
                 }
             }
@@ -4788,6 +4885,9 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             unlockedRouteLevels = { basic: new Set(), dongryul: new Set(), anime: new Set(), club: new Set(), club2: new Set() };
             sacrificedLevel = 0;
             totalCorrectAnswers = 0;
+            quizTotalAnswered = 0;
+            quizTotalCorrect = 0;
+            clearWrongRevealTimer();
             unlockedTiers = new Set();
             solvedRequiredQs = new Set();
             items = { success: 3, fail: 3, protect: 3, downgrade: 3 };
