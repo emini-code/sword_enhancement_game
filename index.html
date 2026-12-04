@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v34.09 -->
+<!-- 검강화게임 v34.10 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -28,7 +28,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환">⛶ 전체화면</button>
         </div>
     </nav>
-    <div id="version-badge">v34.09</div>
+    <div id="version-badge">v34.10</div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -768,7 +768,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.09';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.10';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1024,7 +1024,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.09');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.10');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);

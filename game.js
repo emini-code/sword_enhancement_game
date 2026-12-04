@@ -1,6 +1,6 @@
-/* 검강화게임 v34.09 - 핵심 게임 로직 */
+/* 검강화게임 v34.10 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.09';
+        const GAME_VERSION = 'v34.10';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -1901,8 +1901,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 } else {
                     quizTotalAnswered++;
                     quizStreak = 0;
-                    const correctAnsText = getCorrectAnswerDisplay(currentQuiz);
-                    addLog(`[오답] 기회를 모두 소진했습니다. (정답: ${correctAnsText}) 연속 정답이 초기화됩니다.`, "c-f");
+                    addLog(`[오답] 기회를 모두 소진했습니다. 연속 정답이 초기화됩니다.`, "c-f");
 
                     document.getElementById('quiz-input-area').style.display = 'none';
                     document.getElementById('quiz-choices').style.display = 'none';
@@ -1911,11 +1910,11 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
 
                     const resultMsg = document.getElementById('quiz-result-message');
                     resultMsg.style.color = '#c0392b';
-                    resultMsg.innerHTML = `❌ 기회를 모두 소진했습니다! (연속 정답 초기화)<div class="quiz-correct-answer-box">💡 정답: <strong>${correctAnsText}</strong></div>`;
+                    resultMsg.innerHTML = `❌ 기회를 모두 소진했습니다! (연속 정답 초기화)`;
 
                     const successActions = document.getElementById('quiz-success-actions');
                     let remainSec = 3;
-                    successActions.innerHTML = `<button id="btn-wrong-confirm" class="quiz-btn" disabled style="background:#95a5a6; color:white; margin:0; flex:1; cursor:not-allowed;">⏳ 정답 확인 중... (${remainSec}초)</button>`;
+                    successActions.innerHTML = `<button id="btn-wrong-confirm" class="quiz-btn" disabled style="background:#95a5a6; color:white; margin:0; flex:1; cursor:not-allowed;">⏳ 잠시 대기 중... (${remainSec}초)</button>`;
                     successActions.style.display = 'flex';
 
                     clearWrongRevealTimer();
@@ -1927,7 +1926,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                             return;
                         }
                         if (remainSec > 0) {
-                            btn.innerText = `⏳ 정답 확인 중... (${remainSec}초)`;
+                            btn.innerText = `⏳ 잠시 대기 중... (${remainSec}초)`;
                         } else {
                             clearWrongRevealTimer();
                             btn.disabled = false;
