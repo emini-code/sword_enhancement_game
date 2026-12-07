@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v34.15 -->
+<!-- 검강화게임 v34.16 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=34.15">
+    <link rel="stylesheet" href="style.css?v=34.16">
 </head>
 <body>
     <!-- 통합 상단 HUD 바 -->
@@ -28,7 +28,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환">⛶ 전체화면</button>
         </div>
     </nav>
-    <div id="version-badge">v34.15</div>
+    <div id="version-badge">v34.16</div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -54,7 +54,7 @@
                 <ul>
                     <li><strong>강화하기:</strong> [✨ 강화하기!] 버튼을 눌러 구간별 골드(0~10강 50G / 11~20강 100G / 21~30강 200G / 31강 이상 500G)를 소모해 검을 최대 40단계까지 강화하세요.</li>
                     <li><strong>필수 문제 &amp; 구간 해금:</strong> 게임 시작 시 필수 문제를 모두 맞히면 강화가 해금되고 <strong>500G</strong>를 획득합니다. (오답 시 1번 문제부터 처음부터 다시 풀이) 이후 5·10단계(하), 15·20단계(중), 25단계 이상(상) 구간 해금 문제를 통과해야 다음 단계로 강화할 수 있습니다. (기회 1회, 오답 시 1단계 하락)</li>
-                    <li><strong>돈벌기 &amp; 퀴즈:</strong> [돈벌기] 탭에서 과학 퀴즈를 풀면 250G(배율 적용)를 얻으며, 연속 정답 게이지를 채워 5연속(+500G), 10연속(강화 3회 동안 실패 확률 -10%), 15연속(강화 3회 동안 실패 확률 -10% 및 성공 확률 +10%) 보상을 순서대로 받습니다. <strong>(※ 연속 정답 버프 효과는 중첩되지 않습니다.)</strong> 퀴즈 10문제를 맞히면 [검 파견]이 해금됩니다.</li>
+                    <li><strong>돈벌기 &amp; 퀴즈:</strong> [돈벌기] 탭에서 과학 퀴즈를 풀면 250G(배율 적용)를 얻으며, 연속 정답 게이지를 채워 매 15연속 주기로 5번째(+500G), 10번째(실패 확률 -10% 버프 +3회), 15번째(성공 확률 +10% 버프 +3회) 보상을 반복해서 받습니다. <strong>(※ 16연속 이상도 계속 반복되며 버프 횟수가 누적됩니다.)</strong> 퀴즈 10문제를 맞히면 [검 파견]이 해금됩니다.</li>
                     <li><strong>상점 &amp; 검 상점:</strong> 물약, 장비 파괴 보호권(35단계까지 파괴 방지, 3,000G), 파괴 완화권(15단계 이상, 파괴 시 -10단계, 1,000G)을 구매할 수 있으며, 최고 도달 레벨(10·20·30단계)에 따라 [검 상점]에서 해당 단계 검을 직접 구매할 수 있습니다.</li>
                     <li><strong>희생, 보관 &amp; 재물:</strong> 11단계 이상의 검을 희생하면 퀴즈와 검 파견(자동·클릭) 배율이 영구 증가합니다. 인벤토리에 보관한 검은 꺼내 쓰거나 <strong>[검 재물로 바치기]</strong>로 소모해 강화 성공 확률 증가·실패 확률 감소 효과를 얻을 수 있습니다.</li>
                     <li><strong>검 파견 (방치형 &amp; 클릭):</strong> 퀴즈 10문제를 맞히면 해금됩니다. [돈벌기] 탭에서 Lv.1 이상의 검을 파견하면 일정 간격으로 자동 타격해 골드를 벌어오며, 파견된 검을 클릭해 보물 상자를 직접 타격하면 골드(배율 적용)와 일정 확률로 대박 골드·장비 파괴 보호권을 얻을 수 있습니다. (슬롯 1개, 언제든 회수 가능)</li>
@@ -149,7 +149,7 @@
     <div id="quiz-modal">
         <div id="quiz-content">
             <h2 id="quiz-title" style="font-size: 1.9rem; margin-top:0; background:#fff; border: 2px solid #333; display:inline-block; padding:5px 20px;">퀴즈로 돈벌기</h2>
-            <p id="quiz-info-msg" style="font-size: 0.9rem; color: #e74c3c; margin-top: 10px; margin-bottom: 10px; text-align: center; word-break:keep-all; font-weight: bold;">※ 연속 정답 5회: +500G / 10회: 강화 3회 실패 확률 -10% / 15회: 강화 3회 실패 -10% &amp; 성공 +10% (※ 버프 효과는 중첩되지 않습니다!)</p>
+            <p id="quiz-info-msg" style="font-size: 0.9rem; color: #e74c3c; margin-top: 10px; margin-bottom: 10px; text-align: center; word-break:keep-all; font-weight: bold;">※ 15연속 주기 반복 보상 — 5칸: +500G / 10칸: 실패 -10% (+3회 누적) / 15칸: 성공 +10% (+3회 누적)</p>
             <div id="quiz-play" style="display:none;">
                 <div id="quiz-streak" style="display:none; font-size: 1.0rem; color: #e74c3c; margin-bottom: 10px; font-weight: bold;">🔥 연속 정답: 0</div>
                 <div id="rescue-timer-wrap">
@@ -170,7 +170,7 @@
                         <div id="ms-tag-10" class="streak-milestone-tag">10칸: 🛡️ 실패 -10% (3회)</div>
                         <div id="ms-tag-15" class="streak-milestone-tag">15칸: ⭐ 성공 +10% (3회)</div>
                     </div>
-                    <div style="margin-top:6px; font-size:0.78rem; color:#e74c3c; font-weight:bold;">※ 연속 정답 버프는 강화 3회 동안 유지되며, 중첩되지 않습니다.</div>
+                    <div style="margin-top:6px; font-size:0.78rem; color:#e74c3c; font-weight:bold;">※ 15연속마다 게이지가 새 회차로 이어지며, 버프 횟수가 계속 누적됩니다.</div>
                 </div>
                 <div id="quiz-accuracy-bar" style="display:none;"></div>
                 <div id="quiz-question" style="font-size: 1.35rem; margin-bottom: 20px; font-weight:bold; background:rgba(255,255,255,0.8); padding:10px; border-radius:5px; word-break:keep-all;">문제 내용</div>
@@ -697,8 +697,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=34.15"></script>
-    <script src="game.js?v=34.15"></script>
+    <script src="swords-data.js?v=34.16"></script>
+    <script src="game.js?v=34.16"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -768,7 +768,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.15';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.16';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1024,7 +1024,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.15');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.16');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);

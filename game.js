@@ -1,6 +1,6 @@
-/* 검강화게임 v34.15 - 핵심 게임 로직 */
+/* 검강화게임 v34.16 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.15';
+        const GAME_VERSION = 'v34.16';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -1030,11 +1030,13 @@
                 return;
             }
             wrap.style.display = 'block';
-            const filled = Math.min(15, quizStreak);
+            const cycleNum = quizStreak > 0 ? Math.floor((quizStreak - 1) / 15) + 1 : 1;
+            const cycleBase = (cycleNum - 1) * 15;
+            const filled = quizStreak > 0 ? ((quizStreak - 1) % 15) + 1 : 0;
             const countEl = document.getElementById('streak-gauge-count');
             const stepEl = document.getElementById('streak-gauge-step');
             if (countEl) countEl.innerText = `🔥 연속 정답: ${quizStreak}`;
-            if (stepEl) stepEl.innerText = quizStreak >= 15 ? '15 / 15칸 (최대)' : `${filled} / 15칸`;
+            if (stepEl) stepEl.innerText = cycleNum > 1 ? `${cycleNum}회차 · ${filled} / 15칸` : `${filled} / 15칸`;
 
             const cellsEl = document.getElementById('streak-gauge-cells');
             if (cellsEl) {
@@ -1043,7 +1045,7 @@
                     const tier = i <= 5 ? 'tier-1' : (i <= 10 ? 'tier-2' : 'tier-3');
                     const isMilestone = (i === 5 || i === 10 || i === 15) ? ' milestone' : '';
                     const isFilled = i <= filled ? ' filled' : '';
-                    cellsHtml += `<div class="streak-cell ${tier}${isMilestone}${isFilled}" title="${i}연속"></div>`;
+                    cellsHtml += `<div class="streak-cell ${tier}${isMilestone}${isFilled}" title="${cycleBase + i}연속"></div>`;
                 }
                 cellsEl.innerHTML = cellsHtml;
             }
@@ -1051,9 +1053,18 @@
             const ms5 = document.getElementById('ms-tag-5');
             const ms10 = document.getElementById('ms-tag-10');
             const ms15 = document.getElementById('ms-tag-15');
-            if (ms5) ms5.className = 'streak-milestone-tag' + (filled >= 5 ? ' reached-1' : '');
-            if (ms10) ms10.className = 'streak-milestone-tag' + (filled >= 10 ? ' reached-2' : '');
-            if (ms15) ms15.className = 'streak-milestone-tag' + (filled >= 15 ? ' reached-3' : '');
+            if (ms5) {
+                ms5.innerText = `${cycleBase + 5}연속: 💰 +500G`;
+                ms5.className = 'streak-milestone-tag' + (filled >= 5 ? ' reached-1' : '');
+            }
+            if (ms10) {
+                ms10.innerText = `${cycleBase + 10}연속: 🛡️ 실패 -10% (+3회)`;
+                ms10.className = 'streak-milestone-tag' + (filled >= 10 ? ' reached-2' : '');
+            }
+            if (ms15) {
+                ms15.innerText = `${cycleBase + 15}연속: ⭐ 성공 +10% (+3회)`;
+                ms15.className = 'streak-milestone-tag' + (filled >= 15 ? ' reached-3' : '');
+            }
         }
 
         function stopRescueQuizTimer() {
@@ -1786,24 +1797,24 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     updateMultiplierUI();
                     quizStreak++;
                     let msg = `[정답] +${reward.toFixed(1)}G! (연속 ${quizStreak}회)`;
-                    if (quizStreak === 5) {
+                    const streakStep = quizStreak % 15;
+                    if (streakStep === 5) {
                         addGold(500);
-                        streakRewardMsg = '🎉 5연속 정답 달성! 보너스 500G를 획득했습니다!';
+                        streakRewardMsg = `🎉 ${quizStreak}연속 정답 달성! 보너스 500G를 획득했습니다!`;
                         msg += " 🎉 500 골드 보너스 획득!";
-                        addLog("🔥 5연속 정답! 보너스 500 골드가 추가 지급되었습니다.", "c-s");
+                        addLog(`🔥 ${quizStreak}연속 정답! 보너스 500 골드가 추가 지급되었습니다.`, "c-s");
                         updateGoldUI();
-                    } else if (quizStreak === 10) {
-                        activeBuffs.fail_reduce = 3;
-                        streakRewardMsg = '🎉 10연속 정답 달성! 강화 3회 동안 실패 확률이 -10% 감소합니다! (중첩 불가)';
-                        msg += " 🎉 실패 확률 -10% 버프 획득! (강화 3회)";
-                        addLog("🔥 10연속 정답! 강화 3회 동안 실패 확률 감소(-10%) 버프가 적용됩니다. (중첩 불가)", "c-s");
+                    } else if (streakStep === 10) {
+                        activeBuffs.fail_reduce += 3;
+                        streakRewardMsg = `🎉 ${quizStreak}연속 정답 달성! 실패 확률 -10% 버프 +3회 누적! (총 ${activeBuffs.fail_reduce}회)`;
+                        msg += ` 🎉 실패 확률 -10% 버프 +3회! (총 ${activeBuffs.fail_reduce}회)`;
+                        addLog(`🔥 ${quizStreak}연속 정답! 실패 확률 감소(-10%) 버프 +3회 누적 (총 ${activeBuffs.fail_reduce}회).`, "c-s");
                         updateProbUI();
-                    } else if (quizStreak === 15) {
-                        activeBuffs.fail_reduce = 3;
-                        activeBuffs.success = 3;
-                        streakRewardMsg = '🎉 15연속 정답 달성! 강화 3회 동안 실패 확률 -10% & 성공 확률 +10% 버프가 적용됩니다! (중첩 불가)';
-                        msg += " 🎉 실패 -10% & 성공 +10% 버프 획득! (강화 3회)";
-                        addLog("🔥 15연속 정답! 강화 3회 동안 실패 확률 감소(-10%) 및 성공 확률 증가(+10%) 버프가 적용됩니다. (중첩 불가)", "c-s");
+                    } else if (streakStep === 0) {
+                        activeBuffs.success += 3;
+                        streakRewardMsg = `🎉 ${quizStreak}연속 정답 달성! 성공 확률 +10% 버프 +3회 누적! (총 ${activeBuffs.success}회)`;
+                        msg += ` 🎉 성공 확률 +10% 버프 +3회! (총 ${activeBuffs.success}회)`;
+                        addLog(`🔥 ${quizStreak}연속 정답! 성공 확률 증가(+10%) 버프 +3회 누적 (총 ${activeBuffs.success}회).`, "c-s");
                         updateProbUI();
                     }
                     addLog(msg, "c-info");
