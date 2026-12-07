@@ -2083,7 +2083,7 @@
         }
 
         /* =========================================================
-           v35.0 B안: 3단 대시보드형 UI 최적화 오버라이드
+           v35.2 B안: 3단 대시보드형 UI 최적화 오버라이드
            ========================================================= */
         body {
             padding-top: 64px;
@@ -2774,7 +2774,7 @@
 
 
 /* =====================================================================
-   v35.0  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
+   v35.2  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
    1.토큰 2.배경/버튼 3.HUD 4.타이틀 5.레이아웃 6.카드 7.무대 8.확률/강화버튼
    9.아이템/탭/상점 10.파견 11.모달 12.퀴즈 13.랭킹/도감 14.반응형
    ===================================================================== */
@@ -3334,4 +3334,83 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
 }
 @media (max-width: 899px) {
     #hud-student-badge { font-size: .74rem !important; padding: 3px 8px; }
+}
+
+/* ---------- 16. v35.2 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
+#title-box.teacher-mode {
+    max-width: 960px !important;
+}
+.title-split-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+#title-box.teacher-mode .title-split-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+.title-left-col,
+.title-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+#title-box:not(.teacher-mode) .title-left-col,
+#title-box:not(.teacher-mode) .quiz-side-btns {
+    display: none;
+}
+#title-box.teacher-mode #quiz-select-box {
+    margin-bottom: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+#title-box.teacher-mode .quiz-select-row {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+#title-box.teacher-mode #quiz-checkbox-list {
+    max-height: 280px;
+    flex: 1;
+}
+.title-right-col .quiz-side-btns {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.title-right-col .quiz-side-btns button {
+    flex: 1;
+    min-width: 110px;
+    padding: 12px 14px !important;
+    font-size: .95rem !important;
+}
+.title-right-col #student-id-box {
+    margin: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.title-right-col #start-game-btn {
+    position: static !important;
+    margin-top: auto !important;
+    box-shadow: 0 5px 0 #a56a00, 0 14px 30px rgba(255, 170, 30, .35) !important;
+}
+.title-right-col #start-game-btn:disabled {
+    box-shadow: 0 4px 0 #2e3558 !important;
+}
+@media (max-width: 780px) {
+    #title-box.teacher-mode .title-split-layout {
+        grid-template-columns: 1fr;
+    }
+    #title-box.teacher-mode #quiz-checkbox-list {
+        max-height: 200px;
+    }
 }

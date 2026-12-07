@@ -1,6 +1,6 @@
-/* 검강화게임 v35.0 - 핵심 게임 로직 */
+/* 검강화게임 v35.2 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v35.0';
+        const GAME_VERSION = 'v35.2';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -3491,42 +3491,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             
             ctx.strokeStyle = typeof isFever !== 'undefined' && isFever ? `hsl(${(Date.now() / 2) % 360}, 100%, 50%)` : '#2c3e50'; 
 
-            if (level >= 20) {
-                const nowMs = performance.now();
-                if (!drawSwordOnContext._lvl20Cache || (nowMs - drawSwordOnContext._lvl20Cache.ts) >= (1000 / 30)) {
-                    const effectCount = Math.min(40, (level - 19) * 3);
-                    const shapes = [];
-                    for (let i = 0; i < effectCount; i++) {
-                        const rx = (Math.random() - 0.5) * 180;
-                        const ry = (Math.random() - 0.5) * 250 - 60;
-                        const size = Math.random() * 8 + 4;
-                        const isCross = Math.random() > 0.4;
-                        shapes.push({ rx, ry, size, isCross });
-                    }
-                    drawSwordOnContext._lvl20Cache = { ts: nowMs, level, shapes };
-                }
-                const cache = drawSwordOnContext._lvl20Cache;
-                ctx.save();
-                ctx.strokeStyle = p[0];
-                ctx.globalAlpha = 0.6;
-                ctx.lineWidth = 2;
-                for (let i = 0; i < cache.shapes.length; i++) {
-                    const sh = cache.shapes[i];
-                    if (sh.isCross) {
-                        ctx.beginPath();
-                        ctx.moveTo(sh.rx - sh.size, sh.ry); ctx.lineTo(sh.rx + sh.size, sh.ry);
-                        ctx.moveTo(sh.rx, sh.ry - sh.size); ctx.lineTo(sh.rx, sh.ry + sh.size);
-                        ctx.stroke();
-                    } else {
-                        ctx.beginPath();
-                        ctx.arc(sh.rx, sh.ry, sh.size, 0, Math.PI * 2);
-                        ctx.fillStyle = p[1];
-                        ctx.fill();
-                        ctx.stroke();
-                    }
-                }
-                ctx.restore();
-            }
+
             
             const j = () => 0; 
             let shapeCount = 0;
