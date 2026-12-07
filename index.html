@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v34.16 -->
+<!-- 검강화게임 v34.17 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=34.16">
+    <link rel="stylesheet" href="style.css?v=34.17">
 </head>
 <body>
     <!-- 통합 상단 HUD 바 -->
@@ -28,7 +28,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환">⛶ 전체화면</button>
         </div>
     </nav>
-    <div id="version-badge">v34.16</div>
+    <div id="version-badge">v34.17</div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -60,7 +60,7 @@
                     <li><strong>검 파견 (방치형 &amp; 클릭):</strong> 퀴즈 10문제를 맞히면 해금됩니다. [돈벌기] 탭에서 Lv.1 이상의 검을 파견하면 일정 간격으로 자동 타격해 골드를 벌어오며, 파견된 검을 클릭해 보물 상자를 직접 타격하면 골드(배율 적용)와 일정 확률로 대박 골드·장비 파괴 보호권을 얻을 수 있습니다. (슬롯 1개, 언제든 회수 가능)</li>
                     <li><strong>피버 타임:</strong> 강화 시 '유지'가 5연속 나오면 3초간 골드 소모 없이 0.5초마다 광클 강화가 가능합니다!</li>
                     <li><strong>갈래길 루트:</strong> 10강에서 강화 성공 시 <strong>기본루트</strong>, <strong>동율루트</strong>, <strong>애니루트(3,000G로 영구 해금)</strong>, <strong>동아리루트A·B(각 2,000G로 영구 해금)</strong> 중 원하는 루트(11~40강, 초월구간 포함)를 선택할 수 있으며, 각 루트마다 고유한 최종 40강 전설의 검이 존재합니다.</li>
-                    <li><strong>파괴 구원 &amp; 누적 보상:</strong> 파괴 판정 시 <strong>10% 확률</strong>로 각 루트별 조력자(대장장이·설악중 서동율·애니 명대사 패러디)가 난입해 파괴를 무효화하고, <strong>30% 확률</strong>로 30초 제한 시간의 <strong>긴급 과학 퀴즈</strong>가 발동하며(정답 시 생존, 오답·시간 초과 시 파괴), <strong>10% 확률</strong>로 <strong>동전 뒤집기</strong>가 발동해 1/2 확률로 앞면(파괴 방지) 또는 뒷면(파괴)이 결정됩니다. 또한 한 게임 동안 <strong>누적 파괴 5회마다 장비 파괴 보호권 1개</strong>가 자동 지급됩니다.</li>
+                    <li><strong>파괴 구원 &amp; 누적 보상:</strong> 29강 이하에서는 파괴 판정 시 <strong>100% 확률</strong>(조력자 20% · 긴급 퀴즈 60% · 동전 뒤집기 20%)로 구원 이벤트가 발동하며, 30강 이상에서는 기존처럼 <strong>10% 확률</strong>로 각 루트별 조력자(대장장이·설악중 서동율·애니 명대사 패러디)가 난입해 파괴를 무효화하고, <strong>30% 확률</strong>로 30초 제한 시간의 <strong>긴급 과학 퀴즈</strong>가 발동하며(정답 시 생존, 오답·시간 초과 시 파괴), <strong>10% 확률</strong>로 <strong>동전 뒤집기</strong>가 발동해 1/2 확률로 앞면(파괴 방지) 또는 뒷면(파괴)이 결정됩니다. 또한 한 게임 동안 <strong>누적 파괴 5회마다 장비 파괴 보호권 1개</strong>가 자동 지급됩니다.</li>
                     <li><strong>검 디자인:</strong> 17강~34강(동율루트) 검 디자인 - 설악중 서동율</li>
                 </ul>
             </div>
@@ -697,8 +697,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=34.16"></script>
-    <script src="game.js?v=34.16"></script>
+    <script src="swords-data.js?v=34.17"></script>
+    <script src="game.js?v=34.17"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -768,7 +768,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.16';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.17';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1024,7 +1024,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.16');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.17');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);

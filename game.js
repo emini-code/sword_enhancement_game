@@ -1,6 +1,6 @@
-/* 검강화게임 v34.16 - 핵심 게임 로직 */
+/* 검강화게임 v34.17 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.16';
+        const GAME_VERSION = 'v34.17';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -2647,13 +2647,17 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     targetLevel = Math.max(0, currentLevel - 10);
                 } else {
                     const rescueRoll = Math.random();
-                    if (rescueRoll < RESCUE_HELPER_PROB) {
+                    const isGuaranteedRescue = currentLevel < 30; // 29강 이하: 100% 구원 이벤트 발동 (30강 이상: 기존 확률 유지)
+                    const helperProb = isGuaranteedRescue ? 0.20 : RESCUE_HELPER_PROB;
+                    const quizProb = isGuaranteedRescue ? 0.60 : RESCUE_QUIZ_PROB;
+                    const coinProb = isGuaranteedRescue ? 0.20 : RESCUE_COIN_PROB;
+                    if (rescueRoll < helperProb) {
                         hitEffectResult = 'RESCUE_HELPER';
                         targetLevel = currentLevel;
-                    } else if (rescueRoll < RESCUE_HELPER_PROB + RESCUE_QUIZ_PROB) {
+                    } else if (rescueRoll < helperProb + quizProb) {
                         hitEffectResult = 'RESCUE_QUIZ';
                         targetLevel = currentLevel;
-                    } else if (rescueRoll < RESCUE_HELPER_PROB + RESCUE_QUIZ_PROB + RESCUE_COIN_PROB) {
+                    } else if (isGuaranteedRescue || rescueRoll < helperProb + quizProb + coinProb) {
                         hitEffectResult = 'RESCUE_COIN';
                         targetLevel = currentLevel;
                     } else {
