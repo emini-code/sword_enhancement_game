@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v34.10 -->
+<!-- 검강화게임 v34.15 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=34.15">
 </head>
 <body>
     <!-- 통합 상단 HUD 바 -->
@@ -28,7 +28,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환">⛶ 전체화면</button>
         </div>
     </nav>
-    <div id="version-badge">v34.10</div>
+    <div id="version-badge">v34.15</div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -52,14 +52,14 @@
             <div id="tutorial-box">
                 <h2>📜 게임 방법 안내</h2>
                 <ul>
-                    <li><strong>강화하기:</strong> [망치질 하기!] 버튼을 눌러 구간별 골드(0~10강 50G / 11~20강 100G / 21~30강 200G / 31강 이상 500G)를 소모해 검을 최대 40단계까지 강화하세요.</li>
+                    <li><strong>강화하기:</strong> [✨ 강화하기!] 버튼을 눌러 구간별 골드(0~10강 50G / 11~20강 100G / 21~30강 200G / 31강 이상 500G)를 소모해 검을 최대 40단계까지 강화하세요.</li>
                     <li><strong>필수 문제 &amp; 구간 해금:</strong> 게임 시작 시 필수 문제를 모두 맞히면 강화가 해금되고 <strong>500G</strong>를 획득합니다. (오답 시 1번 문제부터 처음부터 다시 풀이) 이후 5·10단계(하), 15·20단계(중), 25단계 이상(상) 구간 해금 문제를 통과해야 다음 단계로 강화할 수 있습니다. (기회 1회, 오답 시 1단계 하락)</li>
                     <li><strong>돈벌기 &amp; 퀴즈:</strong> [돈벌기] 탭에서 과학 퀴즈를 풀면 250G(배율 적용)를 얻으며, 연속 정답 게이지를 채워 5연속(+500G), 10연속(강화 3회 동안 실패 확률 -10%), 15연속(강화 3회 동안 실패 확률 -10% 및 성공 확률 +10%) 보상을 순서대로 받습니다. <strong>(※ 연속 정답 버프 효과는 중첩되지 않습니다.)</strong> 퀴즈 10문제를 맞히면 [검 파견]이 해금됩니다.</li>
                     <li><strong>상점 &amp; 검 상점:</strong> 물약, 장비 파괴 보호권(35단계까지 파괴 방지, 3,000G), 파괴 완화권(15단계 이상, 파괴 시 -10단계, 1,000G)을 구매할 수 있으며, 최고 도달 레벨(10·20·30단계)에 따라 [검 상점]에서 해당 단계 검을 직접 구매할 수 있습니다.</li>
                     <li><strong>희생, 보관 &amp; 재물:</strong> 11단계 이상의 검을 희생하면 퀴즈와 검 파견(자동·클릭) 배율이 영구 증가합니다. 인벤토리에 보관한 검은 꺼내 쓰거나 <strong>[검 재물로 바치기]</strong>로 소모해 강화 성공 확률 증가·실패 확률 감소 효과를 얻을 수 있습니다.</li>
                     <li><strong>검 파견 (방치형 &amp; 클릭):</strong> 퀴즈 10문제를 맞히면 해금됩니다. [돈벌기] 탭에서 Lv.1 이상의 검을 파견하면 일정 간격으로 자동 타격해 골드를 벌어오며, 파견된 검을 클릭해 보물 상자를 직접 타격하면 골드(배율 적용)와 일정 확률로 대박 골드·장비 파괴 보호권을 얻을 수 있습니다. (슬롯 1개, 언제든 회수 가능)</li>
                     <li><strong>피버 타임:</strong> 강화 시 '유지'가 5연속 나오면 3초간 골드 소모 없이 0.5초마다 광클 강화가 가능합니다!</li>
-                    <li><strong>갈래길 루트:</strong> 10강에서 강화 성공 시 <strong>기본루트</strong>, <strong>동율루트</strong>, <strong>애니루트(3,000G로 영구 해금)</strong>, <strong>동아리루트A·B(2,000G로 영구 해금)</strong> 중 원하는 루트(11~40강, 초월구간 포함)를 선택할 수 있으며, 각 루트마다 고유한 최종 40강 전설의 검이 존재합니다.</li>
+                    <li><strong>갈래길 루트:</strong> 10강에서 강화 성공 시 <strong>기본루트</strong>, <strong>동율루트</strong>, <strong>애니루트(3,000G로 영구 해금)</strong>, <strong>동아리루트A·B(각 2,000G로 영구 해금)</strong> 중 원하는 루트(11~40강, 초월구간 포함)를 선택할 수 있으며, 각 루트마다 고유한 최종 40강 전설의 검이 존재합니다.</li>
                     <li><strong>파괴 구원 &amp; 누적 보상:</strong> 파괴 판정 시 <strong>10% 확률</strong>로 각 루트별 조력자(대장장이·설악중 서동율·애니 명대사 패러디)가 난입해 파괴를 무효화하고, <strong>30% 확률</strong>로 30초 제한 시간의 <strong>긴급 과학 퀴즈</strong>가 발동하며(정답 시 생존, 오답·시간 초과 시 파괴), <strong>10% 확률</strong>로 <strong>동전 뒤집기</strong>가 발동해 1/2 확률로 앞면(파괴 방지) 또는 뒷면(파괴)이 결정됩니다. 또한 한 게임 동안 <strong>누적 파괴 5회마다 장비 파괴 보호권 1개</strong>가 자동 지급됩니다.</li>
                     <li><strong>검 디자인:</strong> 17강~34강(동율루트) 검 디자인 - 설악중 서동율</li>
                 </ul>
@@ -497,7 +497,7 @@
                 <ul id="prob-list"></ul>
             </div>
 
-            <button id="enhance-btn" onclick="triggerEnhance()">망치질 하기! (-50G)</button>
+            <button id="enhance-btn" onclick="triggerEnhance()">✨ 강화하기! (-50G)</button>
             <div id="latest-log-ticker">⚔️ 강화를 시작해 보세요!</div>
         </main>
 
@@ -697,8 +697,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js"></script>
-    <script src="game.js"></script>
+    <script src="swords-data.js?v=34.15"></script>
+    <script src="game.js?v=34.15"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -768,7 +768,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.10';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v34.15';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1024,7 +1024,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.10');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v34.15');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);

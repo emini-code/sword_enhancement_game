@@ -1,6 +1,6 @@
-/* 검강화게임 v34.10 - 핵심 게임 로직 */
+/* 검강화게임 v34.15 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.10';
+        const GAME_VERSION = 'v34.15';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -454,10 +454,9 @@
             const now = ctx.currentTime;
 
             if (type === 'HAMMER') {
-                // 묵직한 망치질 + 금속 타격음
-                playTone(180, 'triangle', now, 0.12, 0.35, 65);
-                playTone(920, 'sine', now, 0.09, 0.15, 420);
-                playNoise(now, 0.08, 0.2, 1800);
+                // 공중 부양 & 빛 응축 강화 차징음
+                playTone(320, 'sine', now, 0.22, 0.22, 880);
+                playTone(540, 'triangle', now + 0.03, 0.19, 0.14, 1320);
             } else if (type === 'GREAT') {
                 // 대성공: 화려한 상승 아르페지오 팡파레
                 [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
@@ -522,6 +521,7 @@
         let animeRouteUnlocked = false;
         const ANIME_ROUTE_UNLOCK_COST = 3000;
         let clubRouteUnlocked = false;
+        let club2RouteUnlocked = false;
         const CLUB_ROUTE_UNLOCK_COST = 2000;
         const CLUB_ROUTE_LOCKED = false; // 동아리루트A·B(11~36강 SVG) 해금 완료
         let unlockedLevels = new Set([0]);
@@ -665,7 +665,10 @@
 
         let hammerState = 'IDLE'; 
         let hammerAngle = 0;
+        let enhanceChargeElapsed = 0;
+        const ENHANCE_CHARGE_DURATION = 230; // 기존 망치 애니메이션(약 14프레임)과 동일한 230ms
         let hitEffectTime = 0;
+        let hitEffectMaxTime = 350;
         let hitEffectResult = '';
         let targetLevel = 0;
         let suspenseTime = 0;
@@ -770,6 +773,7 @@
                 currentRoute,
                 animeRouteUnlocked,
                 clubRouteUnlocked,
+                club2RouteUnlocked,
                 gold,
                 inventory,
                 dispatchedSword,
@@ -802,7 +806,8 @@
             const validLoadedRoute = (state.currentRoute === 'dongryul' || state.currentRoute === 'anime' || (!CLUB_ROUTE_LOCKED && (state.currentRoute === 'club' || state.currentRoute === 'club2')));
             currentRoute = validLoadedRoute ? state.currentRoute : 'basic';
             animeRouteUnlocked = Boolean(state.animeRouteUnlocked || currentRoute === 'anime');
-            clubRouteUnlocked = Boolean(state.clubRouteUnlocked || currentRoute === 'club' || currentRoute === 'club2');
+            clubRouteUnlocked = Boolean(state.clubRouteUnlocked || currentRoute === 'club');
+            club2RouteUnlocked = Boolean(state.club2RouteUnlocked || currentRoute === 'club2');
             gold = state.gold ?? 0;
             inventory = state.inventory ?? [null, null, null];
             dispatchedSword = state.dispatchedSword ?? null;
@@ -2545,7 +2550,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 btnEnhance.innerText = '🌈 피버 광클 강화! (무료)';
             } else {
                 const cost = getEnhanceCost(currentLevel);
-                btnEnhance.innerText = `망치질 하기! (-${cost}G)`;
+                btnEnhance.innerText = `✨ 강화하기! (-${cost}G)`;
             }
         }
 
@@ -2692,6 +2697,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             updateProbUI();
             hammerState = 'SWING_BACK';
             hammerAngle = 0;
+            enhanceChargeElapsed = 0;
         }
 
         function openRouteSelectModal(lvl = currentLevel) {
@@ -2755,9 +2761,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 }
                 const cardEl = document.getElementById(cardId);
                 const badgeEl = document.getElementById(badgeId);
-                const lockedByGold = (!clubRouteUnlocked && gold < CLUB_ROUTE_UNLOCK_COST);
+                const isUnlocked = (routeKey === 'club2') ? club2RouteUnlocked : clubRouteUnlocked;
+                const lockedByGold = (!isUnlocked && gold < CLUB_ROUTE_UNLOCK_COST);
                 if (badgeEl) {
-                    if (clubRouteUnlocked) {
+                    if (isUnlocked) {
                         badgeEl.innerText = '✅ 해금 완료 (무료 선택)';
                         badgeEl.style.background = '#e8f8f5';
                         badgeEl.style.color = '#1e8449';
@@ -2785,11 +2792,11 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         }
 
         function selectRoute(route) {
-            if ((route === 'club' || route === 'club2') && !clubRouteUnlocked) {
+            if (route === 'club' && !clubRouteUnlocked) {
                 if (gold < CLUB_ROUTE_UNLOCK_COST) {
                     const lack = Math.ceil(CLUB_ROUTE_UNLOCK_COST - gold);
-                    addLog(`🔒 동아리루트 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다! (${lack.toLocaleString()}G 부족)`, 'c-d');
-                    document.getElementById('custom-alert-message').innerText = `동아리루트 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다!
+                    addLog(`🔒 동아리루트A 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다! (${lack.toLocaleString()}G 부족)`, 'c-d');
+                    document.getElementById('custom-alert-message').innerText = `동아리루트A 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다!
 (현재 보유 골드: ${Number(gold).toFixed(1)}G)`;
                     document.getElementById('custom-alert-modal').style.display = 'flex';
                     return;
@@ -2797,7 +2804,21 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 gold = Math.round((gold - CLUB_ROUTE_UNLOCK_COST) * 10) / 10;
                 clubRouteUnlocked = true;
                 updateGoldUI();
-                addLog(`🔓 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G를 지불하여 [🎨 동아리루트A·B]를 영구 해금했습니다!`, 'c-s');
+                addLog(`🔓 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G를 지불하여 [🎨 동아리루트A]를 영구 해금했습니다!`, 'c-s');
+            }
+            if (route === 'club2' && !club2RouteUnlocked) {
+                if (gold < CLUB_ROUTE_UNLOCK_COST) {
+                    const lack = Math.ceil(CLUB_ROUTE_UNLOCK_COST - gold);
+                    addLog(`🔒 동아리루트B 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다! (${lack.toLocaleString()}G 부족)`, 'c-d');
+                    document.getElementById('custom-alert-message').innerText = `동아리루트B 해금에는 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G가 필요합니다!
+(현재 보유 골드: ${Number(gold).toFixed(1)}G)`;
+                    document.getElementById('custom-alert-modal').style.display = 'flex';
+                    return;
+                }
+                gold = Math.round((gold - CLUB_ROUTE_UNLOCK_COST) * 10) / 10;
+                club2RouteUnlocked = true;
+                updateGoldUI();
+                addLog(`🔓 ${CLUB_ROUTE_UNLOCK_COST.toLocaleString()}G를 지불하여 [🎨 동아리루트B]를 영구 해금했습니다!`, 'c-s');
             }
             if (route === 'anime' && !animeRouteUnlocked) {
                 if (gold < ANIME_ROUTE_UNLOCK_COST) {
@@ -3614,63 +3635,311 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             ctx.restore();
         }
 
-        function drawHammer(ctx, cx, cy, angle) {
+        function drawEvolutionAura(ctx, x, y, progress, isSuspensePhase = false, lvl = currentLevel) {
             ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(angle + Math.PI / 4); 
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = typeof isFever !== 'undefined' && isFever ? `hsl(${(Date.now() / 2) % 360}, 100%, 50%)` : '#2c3e50';
-            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.translate(x, y);
+
+            const isHighTier = lvl >= 20;
+            const isTranscend = lvl >= 36;
+            const pulse = 0.85 + 0.15 * Math.sin(Date.now() * (isSuspensePhase ? 0.032 : 0.025));
+
+            // 1) 검 뒤쪽 방사형 진화 빛 오라
+            const baseR = isSuspensePhase ? (95 + progress * 95) : (55 + progress * (isHighTier ? 72 : 52));
+            const auraGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, baseR);
+            if (isSuspensePhase && isTranscend) {
+                auraGrad.addColorStop(0, `rgba(255, 255, 255, ${0.72 + progress * 0.25})`);
+                auraGrad.addColorStop(0.45, `rgba(125, 211, 252, ${0.42 + progress * 0.35})`);
+                auraGrad.addColorStop(0.8, `rgba(250, 204, 21, ${0.22 + progress * 0.28})`);
+                auraGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            } else if (isSuspensePhase || isHighTier) {
+                auraGrad.addColorStop(0, `rgba(255, 255, 255, ${0.55 + progress * 0.4})`);
+                auraGrad.addColorStop(0.5, `rgba(253, 224, 71, ${0.3 + progress * 0.38})`);
+                auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            } else {
+                auraGrad.addColorStop(0, `rgba(255, 255, 255, ${0.42 + progress * 0.45})`);
+                auraGrad.addColorStop(0.55, `rgba(147, 197, 253, ${0.22 + progress * 0.28})`);
+                auraGrad.addColorStop(1, 'rgba(147, 197, 253, 0)');
+            }
+            ctx.fillStyle = auraGrad;
             ctx.beginPath();
-            ctx.moveTo(-6, 0); ctx.lineTo(-4, -90);
-            ctx.moveTo(6, 0); ctx.lineTo(4, -90);
-            ctx.moveTo(-6, 0); ctx.lineTo(6, 0); 
-            ctx.stroke();
-            ctx.lineWidth = 4;
+            ctx.arc(0, 0, baseR * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2) 수렴하는 빛줄기 (진화 에너지 집중)
+            const rayCount = isSuspensePhase ? 14 : (isHighTier ? 10 : 6);
+            const tRot = Date.now() * (isSuspensePhase ? 0.0045 : 0.003);
+            ctx.lineCap = 'round';
+            for (let i = 0; i < rayCount; i++) {
+                const ang = (Math.PI * 2 * i) / rayCount + tRot;
+                const outerD = isSuspensePhase ? (150 - progress * 65) : (105 - progress * 55);
+                const innerD = Math.max(12, outerD - (26 + progress * 24));
+                ctx.strokeStyle = (isSuspensePhase && isTranscend && i % 2 === 0)
+                    ? `rgba(125, 211, 252, ${0.35 + progress * 0.55})`
+                    : `rgba(255, 255, 255, ${0.32 + progress * 0.6})`;
+                ctx.lineWidth = isSuspensePhase ? (2 + progress * 2.5) : (1.6 + progress * 1.6);
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(ang) * outerD, Math.sin(ang) * outerD);
+                ctx.lineTo(Math.cos(ang) * innerD, Math.sin(ang) * innerD);
+                ctx.stroke();
+            }
+
+            // 3) 30단계 이상 서스펜스 전용: 퍼져나가는 공명 링 + 상승하는 빛 입자
+            if (isSuspensePhase) {
+                const ringCycle = (Date.now() % 480) / 480;
+                const ringR = 26 + ringCycle * 135;
+                ctx.strokeStyle = isTranscend
+                    ? `rgba(186, 230, 253, ${(1 - ringCycle) * (0.45 + progress * 0.5)})`
+                    : `rgba(254, 240, 138, ${(1 - ringCycle) * (0.4 + progress * 0.5)})`;
+                ctx.lineWidth = 3.5 - ringCycle * 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 검 주위 상승 스파클
+                const sparkCount = isTranscend ? 12 : 8;
+                for (let i = 0; i < sparkCount; i++) {
+                    const phase = ((Date.now() * 0.0018) + i / sparkCount) % 1;
+                    const sx = Math.sin(i * 2.7 + phase * 4) * (44 + (1 - progress) * 28);
+                    const sy = 70 - phase * 155;
+                    const sr = (1 - Math.abs(phase - 0.5) * 2) * (3 + progress * 2.5);
+                    if (sr > 0.4) {
+                        ctx.fillStyle = (i % 2 === 0) ? '#ffffff' : (isTranscend ? '#7dd3fc' : '#fef08a');
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function drawVectorSparkle(ctx, x, y, r, fill, stroke = '#1e293b') {
+            ctx.save();
+            ctx.translate(x, y);
             ctx.beginPath();
-            ctx.moveTo(-35, -112); ctx.lineTo(-35, -68); ctx.lineTo(-25, -68); ctx.lineTo(-25, -112); ctx.closePath(); ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(-25, -108); ctx.lineTo(25, -105); ctx.lineTo(45, -95); ctx.lineTo(45, -85); ctx.lineTo(25, -75); ctx.lineTo(-25, -72); ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(0, -107); ctx.lineTo(0, -73); ctx.moveTo(15, -103); ctx.lineTo(15, -77); ctx.stroke();
+            ctx.moveTo(0, -r);
+            ctx.quadraticCurveTo(r * 0.22, -r * 0.22, r, 0);
+            ctx.quadraticCurveTo(r * 0.22, r * 0.22, 0, r);
+            ctx.quadraticCurveTo(-r * 0.22, r * 0.22, -r, 0);
+            ctx.quadraticCurveTo(-r * 0.22, -r * 0.22, 0, -r);
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+            }
             ctx.restore();
         }
 
         function drawEffect(ctx, cx, cy, type) {
+            const total = Math.max(hitEffectMaxTime || 350, 1);
+            const p = Math.max(0, Math.min(1, 1 - (hitEffectTime / total)));
+            const easeOut = 1 - Math.pow(1 - p, 3);
+            const fade = Math.max(0, 1 - Math.pow(p, 1.8));
+
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.scale(2, 2);
             ctx.lineCap = 'round';
-            const j = (val) => (Math.random() - 0.5) * val;
-            
+            ctx.lineJoin = 'round';
+
             if (type === 'GREAT') {
-                ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 4;
-                for(let i=0; i<12; i++){ ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(j(150), j(150)); ctx.stroke(); }
-                ctx.fillStyle = '#f39c12'; 
-                for(let i=0; i<10; i++){ ctx.beginPath(); ctx.arc(j(120), j(120), Math.random()*5 + 2, 0, Math.PI*2); ctx.fill(); }
-            } else if (type === 'SUCCESS') {
-                ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 2;
-                for(let i=0; i<8; i++){ ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(j(80), j(80)); ctx.stroke(); }
-            } else if (type === 'FAIL' || type === 'DOWNGRADE') {
-                ctx.strokeStyle = '#7f8c8d'; ctx.lineWidth = 3;
-                for(let i=0; i<8; i++){
-                    ctx.beginPath(); const startX = j(80), startY = j(40) - 20;
-                    ctx.moveTo(startX, startY); ctx.lineTo(startX + j(20), startY + Math.random() * 50 + 20); ctx.stroke();
+                // 대성공: 황금 방사형 오라 + 이중 충격파 링 + 4각 벡터 별빛 버스트
+                const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 130 * easeOut + 30);
+                aura.addColorStop(0, `rgba(254, 240, 138, ${0.65 * fade})`);
+                aura.addColorStop(0.55, `rgba(245, 158, 11, ${0.32 * fade})`);
+                aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, 0, 130 * easeOut + 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 이중 충격파 링
+                ctx.strokeStyle = `rgba(250, 204, 21, ${0.95 * fade})`;
+                ctx.lineWidth = 6 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, 24 + easeOut * 118, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(56, 189, 248, ${0.85 * fade})`;
+                ctx.lineWidth = 3 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, 12 + easeOut * 88, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 8개 4각 별빛 스파클
+                for (let i = 0; i < 8; i++) {
+                    const ang = (Math.PI * 2 * i) / 8 + p * 0.45;
+                    const dist = 26 + easeOut * (i % 2 === 0 ? 116 : 86);
+                    const sz = (i % 2 === 0 ? 16 : 11) * (0.45 + 0.55 * fade);
+                    const fill = i % 2 === 0 ? '#fef08a' : '#ffffff';
+                    ctx.save();
+                    ctx.globalAlpha = fade;
+                    drawVectorSparkle(ctx, Math.cos(ang) * dist, Math.sin(ang) * dist, sz, fill, '#b45309');
+                    ctx.restore();
                 }
-            } else if (type === 'DESTROY') {
-                ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2;
-                for(let i=0; i<15; i++){
-                    ctx.beginPath(); const startX = j(60), startY = j(60);
-                    ctx.moveTo(startX, startY); ctx.lineTo(startX + j(30), startY + j(30)); ctx.stroke();
+            } else if (type === 'SUCCESS') {
+                // 성공: 청록/하늘빛 오라 + 깔끔한 확장 링 + 상승 벡터 별빛
+                const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 95 * easeOut + 24);
+                aura.addColorStop(0, `rgba(224, 242, 254, ${0.58 * fade})`);
+                aura.addColorStop(0.55, `rgba(56, 189, 248, ${0.28 * fade})`);
+                aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, 0, 95 * easeOut + 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(56, 189, 248, ${0.9 * fade})`;
+                ctx.lineWidth = 4.5 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, 20 + easeOut * 92, 0, Math.PI * 2);
+                ctx.stroke();
+
+                for (let i = 0; i < 6; i++) {
+                    const ang = (Math.PI * 2 * i) / 6 - Math.PI / 6;
+                    const dist = 24 + easeOut * (i % 2 === 0 ? 88 : 66);
+                    const sz = (i % 2 === 0 ? 13 : 9.5) * (0.4 + 0.6 * fade);
+                    const fill = i % 2 === 0 ? '#bae6fd' : '#a7f3d0';
+                    ctx.save();
+                    ctx.globalAlpha = fade;
+                    drawVectorSparkle(ctx, Math.cos(ang) * dist, Math.sin(ang) * dist - easeOut * 14, sz, fill, '#0369a1');
+                    ctx.restore();
                 }
             } else if (type === 'MAINTAIN') {
-                ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = 1;
-                for(let i=0; i<4; i++){ ctx.beginPath(); ctx.moveTo(j(30), j(30)); ctx.lineTo(j(40), j(40)); ctx.stroke(); }
+                // 유지: 차분한 은빛 방패 링 + 잔잔한 다이아몬드 입자
+                ctx.strokeStyle = `rgba(148, 163, 184, ${0.8 * fade})`;
+                ctx.lineWidth = 3.5;
+                ctx.setLineDash([10, 6]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 42 + easeOut * 34, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                for (let i = 0; i < 4; i++) {
+                    const ang = (Math.PI / 2) * i + Math.PI / 4 + p * 0.25;
+                    const dist = 48 + easeOut * 28;
+                    const r = 6.5 * fade;
+                    ctx.save();
+                    ctx.translate(Math.cos(ang) * dist, Math.sin(ang) * dist);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.fillStyle = `rgba(226, 232, 240, ${0.9 * fade})`;
+                    ctx.strokeStyle = `rgba(71, 85, 105, ${0.85 * fade})`;
+                    ctx.lineWidth = 1.5;
+                    ctx.fillRect(-r, -r, r * 2, r * 2);
+                    ctx.strokeRect(-r, -r, r * 2, r * 2);
+                    ctx.restore();
+                }
+            } else if (type === 'FAIL' || type === 'DOWNGRADE') {
+                // 실패 / 파괴 완화: 만화풍 벡터 연기 구름 + 아래로 떨어지는 호박빛/회색 파편
+                const puffs = [
+                    { bx: -34, by: 10, r: 22 },
+                    { bx: 34, by: 6, r: 24 },
+                    { bx: -14, by: -18, r: 20 },
+                    { bx: 16, by: -14, r: 18 },
+                    { bx: 0, by: 16, r: 26 }
+                ];
+                puffs.forEach((pf, idx) => {
+                    const dx = pf.bx * (0.7 + easeOut * 0.8);
+                    const dy = pf.by - easeOut * (18 + (idx % 3) * 8);
+                    const pr = pf.r * (0.75 + easeOut * 0.45);
+                    ctx.save();
+                    ctx.globalAlpha = fade * 0.85;
+                    ctx.fillStyle = idx % 2 === 0 ? '#cbd5e1' : '#94a3b8';
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(dx, dy, pr, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 아래로 떨어지는 하락 마름모 조각
+                for (let i = 0; i < 5; i++) {
+                    const sx = (i - 2) * 26;
+                    const sy = -10 + easeOut * (65 + (i % 2) * 22);
+                    const sz = 6.5 * (0.5 + 0.5 * fade);
+                    ctx.save();
+                    ctx.translate(sx, sy);
+                    ctx.globalAlpha = fade;
+                    ctx.fillStyle = type === 'DOWNGRADE' ? '#fb923c' : '#f59e0b';
+                    ctx.strokeStyle = '#78350f';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -sz * 1.2);
+                    ctx.lineTo(sz * 0.85, 0);
+                    ctx.lineTo(0, sz * 1.4);
+                    ctx.lineTo(-sz * 0.85, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            } else if (type === 'DESTROY') {
+                // 파괴: 붉은 충격파 + 흩어지는 다각형 금속 파편 + 암적색 연기
+                const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 125 * easeOut + 20);
+                aura.addColorStop(0, `rgba(248, 113, 113, ${0.6 * fade})`);
+                aura.addColorStop(0.6, `rgba(185, 28, 28, ${0.28 * fade})`);
+                aura.addColorStop(1, 'rgba(185, 28, 28, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, 0, 125 * easeOut + 20, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(220, 38, 38, ${0.95 * fade})`;
+                ctx.lineWidth = 5 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, 18 + easeOut * 112, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 10개의 날카로운 검 파편
+                const shardColors = ['#f8fafc', '#94a3b8', '#ef4444', '#475569', '#fca5a5'];
+                for (let i = 0; i < 10; i++) {
+                    const ang = (Math.PI * 2 * i) / 10 + 0.18;
+                    const dist = 16 + easeOut * (82 + (i % 3) * 28);
+                    const gx = Math.cos(ang) * dist;
+                    const gy = Math.sin(ang) * dist + p * p * 38;
+                    const sz = (i % 2 === 0 ? 13 : 9.5) * (0.55 + 0.45 * fade);
+                    ctx.save();
+                    ctx.translate(gx, gy);
+                    ctx.rotate(ang + p * (i % 2 === 0 ? 3.2 : -2.8));
+                    ctx.globalAlpha = fade;
+                    ctx.fillStyle = shardColors[i % shardColors.length];
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -sz);
+                    ctx.lineTo(sz * 0.65, sz * 0.35);
+                    ctx.lineTo(-sz * 0.55, sz * 0.75);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
             } else if (type === 'RESCUE_HELPER' || type === 'RESCUE_SUCCESS') {
-                ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.arc(0, 15, 42 + Math.random() * 8, 0, Math.PI * 2); ctx.stroke();
-                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-                for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(j(120), 15 + j(120)); ctx.stroke(); }
+                // 파괴 방어 성공: 청백 & 황금 이중 방벽 링 + 별빛
+                ctx.strokeStyle = `rgba(34, 211, 238, ${0.92 * fade})`;
+                ctx.lineWidth = 5 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 10, 28 + easeOut * 96, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(250, 204, 21, ${0.88 * fade})`;
+                ctx.lineWidth = 3 * fade + 1;
+                ctx.beginPath();
+                ctx.arc(0, 10, 16 + easeOut * 72, 0, Math.PI * 2);
+                ctx.stroke();
+
+                for (let i = 0; i < 8; i++) {
+                    const ang = (Math.PI * 2 * i) / 8 + p * 0.35;
+                    const dist = 30 + easeOut * 88;
+                    ctx.save();
+                    ctx.globalAlpha = fade;
+                    drawVectorSparkle(ctx, Math.cos(ang) * dist, 10 + Math.sin(ang) * dist, 12 * fade + 3, i % 2 === 0 ? '#fef08a' : '#a5f3fc', '#0e7490');
+                    ctx.restore();
+                }
             }
             ctx.restore();
         }
@@ -4082,13 +4351,31 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             
             let suspenseShakeX = 0, suspenseShakeY = 0, flashAlpha = 0;
+            let evoFloatY = 0, evoScale = 1, evoProgress = 0, evoGlowAlpha = 0;
 
-            if (hammerState === 'SUSPENSE') {
-                let intensity = 1 - Math.max(0, suspenseTime / suspenseDuration); 
-                let shake = intensity * 20; 
+            if (hammerState === 'SWING_BACK') {
+                evoProgress = Math.min(1, enhanceChargeElapsed / ENHANCE_CHARGE_DURATION);
+                evoFloatY = -Math.sin(evoProgress * Math.PI * 0.5) * (currentLevel >= 20 ? 30 : 24);
+                evoScale = 1 + evoProgress * (currentLevel >= 20 ? 0.1 : 0.07);
+                // 20단계부터 진동 폭 대폭 강화
+                const vibAmp = currentLevel >= 20
+                    ? (10 + evoProgress * 14)
+                    : (4 + evoProgress * 5);
+                suspenseShakeX = (Math.random() - 0.5) * vibAmp;
+                suspenseShakeY = (Math.random() - 0.5) * vibAmp;
+                evoGlowAlpha = Math.pow(evoProgress, 1.8) * (currentLevel >= 20 ? 0.65 : 0.45);
+                flashAlpha = Math.pow(evoProgress, 3.2) * (currentLevel >= 20 ? 0.62 : 0.45);
+            } else if (hammerState === 'SUSPENSE') {
+                // 30단계 이상: 공중 부양 상태에서 에너지가 극대화되는 진화 서스펜스
+                let intensity = 1 - Math.max(0, suspenseTime / suspenseDuration);
+                evoProgress = intensity;
+                evoFloatY = -30 - intensity * (currentLevel >= 36 ? 18 : 12);
+                evoScale = 1.08 + intensity * 0.14 + Math.sin(Date.now() * 0.04) * 0.02;
+                let shake = 12 + intensity * (currentLevel >= 36 ? 28 : 22);
                 suspenseShakeX = (Math.random() - 0.5) * shake;
                 suspenseShakeY = (Math.random() - 0.5) * shake;
-                flashAlpha = Math.pow(intensity, 4); 
+                evoGlowAlpha = 0.55 + intensity * 0.45;
+                flashAlpha = Math.pow(intensity, 3.4);
             } else if (hammerState === 'RESCUE_HELPER_ANIM') {
                 if (rescueAnimElapsed < 380) {
                     const sh = 14 * (1 - rescueAnimElapsed / 380) + 4;
@@ -4106,8 +4393,14 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             } else if (hammerState === 'RESCUE_PENDING' || hammerState === 'RESCUE_COIN_PENDING') {
                 suspenseShakeX = (Math.random() - 0.5) * 4;
                 suspenseShakeY = (Math.random() - 0.5) * 4;
-            } else if (hammerState === 'HIT' && wasSuspense) {
-                flashAlpha = Math.max(0, hitEffectTime / 600); 
+            } else if (hammerState === 'HIT') {
+                if (wasSuspense) {
+                    flashAlpha = Math.max(0, hitEffectTime / 600);
+                } else if (hitEffectResult === 'GREAT' || hitEffectResult === 'SUCCESS') {
+                    flashAlpha = Math.max(0, (hitEffectTime / 250) * 0.55);
+                } else {
+                    flashAlpha = Math.max(0, (hitEffectTime / 250) * 0.25);
+                }
             }
 
             const swingShakeX = swingShakeTime > 0 ? (Math.random() - 0.5) * 6 : 0;
@@ -4115,12 +4408,21 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const cx = (canvas.width / 2) + suspenseShakeX + swingShakeX;
             const cy = (canvas.height * 0.75) + suspenseShakeY + swingShakeY;
 
+            // 공중 부양 진화 오라 (검 뒤쪽 렌더링)
+            if (hammerState === 'SWING_BACK' || hammerState === 'SUSPENSE') {
+                drawEvolutionAura(ctx, cx, cy - 100 + evoFloatY, evoProgress, hammerState === 'SUSPENSE', currentLevel);
+            }
+
             if (!(hammerState === 'HIT' && hitEffectResult === 'DESTROY' && hitEffectTime < 200)) {
                 const st = getSwingTransform();
                 ctx.save();
-                ctx.translate(cx + st.tx, cy - 60 + st.ty);
+                ctx.translate(cx + st.tx, cy - 60 + st.ty + evoFloatY);
                 ctx.rotate(st.rot);
-                ctx.scale(st.sc, st.sc);
+                ctx.scale(st.sc * evoScale, st.sc * evoScale);
+                if (evoGlowAlpha > 0) {
+                    ctx.shadowColor = (currentLevel >= 36 && hammerState === 'SUSPENSE') ? '#7dd3fc' : '#ffffff';
+                    ctx.shadowBlur = 14 + evoGlowAlpha * 28;
+                }
                 drawSwordOnContext(ctx, currentLevel, 0, 60, 1, true);
                 ctx.restore();
                 ctx.save();
@@ -4140,28 +4442,20 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             drawActiveItemsOnCanvas(ctx);
 
             if (hammerState === 'SWING_BACK') {
-                hammerAngle -= 0.1; 
-                if (hammerAngle < -1.0) hammerState = 'STRIKE';
-                drawHammer(ctx, cx + 50, cy - 100, hammerAngle);
-            } else if (hammerState === 'STRIKE') {
-                hammerAngle += 0.6; 
-                if (hammerAngle > 0.5) {
+                enhanceChargeElapsed += Math.min(dt, 50);
+                if (enhanceChargeElapsed >= ENHANCE_CHARGE_DURATION) {
                     if (currentLevel >= 30) {
                         hammerState = 'SUSPENSE';
                         suspenseDuration = currentLevel >= 36 ? 2500 : 1500;
                         suspenseTime = suspenseDuration;
                         wasSuspense = true;
-                        drawHammer(ctx, cx + 50, cy - 100, 0.6); 
                     } else {
-                        hammerState = 'HIT'; hitEffectTime = 250; wasSuspense = false;
+                        hammerState = 'HIT'; hitEffectTime = 350; hitEffectMaxTime = 350; wasSuspense = false;
                         resolveResult();
                     }
-                } else {
-                    drawHammer(ctx, cx + 50, cy - 100, hammerAngle);
                 }
             } else if (hammerState === 'SUSPENSE') {
                 suspenseTime -= dt;
-                drawHammer(ctx, cx + 50, cy - 100, 0.6); 
                 if (suspenseTime <= 0) { hammerState = 'HIT'; hitEffectTime = 600; resolveResult(); }
             } else if (hammerState === 'RESCUE_HELPER_ANIM') {
                 rescueAnimElapsed += Math.min(dt, 50);
@@ -4203,10 +4497,11 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             } else if (hammerState === 'RESCUE_PENDING') {
                 drawRescueQuizTimeStopAnim(ctx, cx, cy - 100, rescueAnimDuration, rescueAnimDuration, dt, true);
             } else if (hammerState === 'HIT') {
+                if (hitEffectTime > hitEffectMaxTime) hitEffectMaxTime = hitEffectTime;
                 hitEffectTime -= dt;
                 drawEffect(ctx, cx, cy - 100, hitEffectResult);
                 if (hitEffectTime <= 0) {
-                    hammerState = 'IDLE'; isAnimating = false; btnEnhance.disabled = false; wasSuspense = false;
+                    hammerState = 'IDLE'; hitEffectMaxTime = 0; isAnimating = false; btnEnhance.disabled = false; wasSuspense = false;
                     updateTierLockUI();
                 }
             }
@@ -4748,6 +5043,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             if (totalCorrectAnswers < 10) totalCorrectAnswers = 10;
             animeRouteUnlocked = true;
             clubRouteUnlocked = true;
+            club2RouteUnlocked = true;
             updateMultiplierUI();
             updateTierLockUI();
             addLog("🛠️ [DEV] 모든 필수 문제·구간 잠금 및 검 파견 기능을 해금했습니다.", "c-info");
@@ -4863,6 +5159,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             rescueQuizResolved = false;
             rescueQuizSubmitted = false;
             hammerState = 'IDLE';
+            enhanceChargeElapsed = 0;
             isAnimating = false;
             rescueAnimElapsed = 0;
             rescueCracks = [];
@@ -4880,6 +5177,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             currentRoute = 'basic';
             animeRouteUnlocked = false;
             clubRouteUnlocked = false;
+            club2RouteUnlocked = false;
             unlockedLevels = new Set([0]);
             unlockedRouteLevels = { basic: new Set(), dongryul: new Set(), anime: new Set(), club: new Set(), club2: new Set() };
             sacrificedLevel = 0;
