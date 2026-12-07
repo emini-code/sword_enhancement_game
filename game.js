@@ -1,6 +1,6 @@
-/* 검강화게임 v34.19 - 핵심 게임 로직 */
+/* 검강화게임 v35.0 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.19';
+        const GAME_VERSION = 'v35.0';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -402,7 +402,7 @@
         function toggleSound() {
             soundEnabled = !soundEnabled;
             const btn = document.getElementById('sound-btn');
-            if (btn) btn.innerText = soundEnabled ? '🔊 효과음' : '🔇 음소거';
+            if (btn) btn.innerHTML = soundEnabled ? '<span class="hud-ico">🔊</span><span class="hud-lbl">효과음</span>' : '<span class="hud-ico">🔇</span><span class="hud-lbl">음소거</span>';
         }
 
         function playTone(freq, type, startTime, duration, volume = 0.25, slideTo = null) {
@@ -1985,8 +1985,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             Object.keys(tabs).forEach(key => {
                 const isActive = (key === tab);
                 tabs[key].content.style.display = isActive ? 'flex' : 'none';
-                tabs[key].btn.style.background = isActive ? '#f1c40f' : '#eee';
-                tabs[key].btn.style.fontWeight = isActive ? 'bold' : 'normal';
+                tabs[key].btn.classList.toggle('active', isActive);
             });
 
             if (tab === 'sword-shop') updateSwordShopUI();
@@ -2010,13 +2009,11 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 if (maxReached >= item.lvl) {
                     btn.disabled = false;
                     btn.innerText = `구매하기 (${item.price.toLocaleString()}G)`;
-                    btn.style.background = '#fdfbf7';
-                    btn.style.color = '#2c3e50';
+                    btn.classList.remove('is-locked');
                 } else {
                     btn.disabled = true;
                     btn.innerText = `🔒 Lv.${item.lvl} 도달 시 해금 (현재 최고 Lv.${maxReached})`;
-                    btn.style.background = '#ecf0f1';
-                    btn.style.color = '#7f8c8d';
+                    btn.classList.add('is-locked');
                 }
             });
         }
@@ -2561,10 +2558,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         function updateEnhanceBtnUI() {
             if (!btnEnhance) return;
             if (isFever) {
-                btnEnhance.innerText = '🌈 피버 광클 강화! (무료)';
+                btnEnhance.innerHTML = '<span class="eb-main">🌈 피버 광클 강화!</span><span class="eb-cost free">무료</span>';
             } else {
                 const cost = getEnhanceCost(currentLevel);
-                btnEnhance.innerText = `✨ 강화하기! (-${cost}G)`;
+                btnEnhance.innerHTML = `<span class="eb-main">✨ 강화하기!</span><span class="eb-cost">-${cost}G</span>`;
             }
         }
 
@@ -4361,7 +4358,36 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             triggerCanvasSwing(x, y);
         });
 
-                function gameLoop(timestamp) {
+        /** --- 무대 HUD (레벨 배지 · 검 이름 · 루트 · 진행도) : HTML 로 표시 --- */
+        let _stageHudKey = '';
+        function updateStageHud() {
+            const routeKey = (currentLevel >= 11 && currentLevel <= 40) ? currentRoute : '';
+            const key = `${currentLevel}|${routeKey}`;
+            if (key === _stageHudKey) return;
+            _stageHudKey = key;
+            const numEl = document.getElementById('stage-level-num');
+            const nameEl = document.getElementById('stage-sword-name');
+            const tagEl = document.getElementById('stage-route-tag');
+            const fillEl = document.getElementById('stage-progress-fill');
+            const txtEl = document.getElementById('stage-progress-txt');
+            const badgeEl = document.getElementById('stage-level-badge');
+            if (numEl) numEl.innerText = currentLevel;
+            if (nameEl) nameEl.innerText = getSwordName(currentLevel, currentRoute);
+            if (fillEl) fillEl.style.width = `${Math.min(100, (currentLevel / 40) * 100)}%`;
+            if (txtEl) txtEl.innerText = `${currentLevel} / 40강`;
+            if (badgeEl) {
+                const tier = currentLevel >= 36 ? 5 : currentLevel >= 30 ? 4 : currentLevel >= 20 ? 3 : currentLevel >= 10 ? 2 : currentLevel >= 1 ? 1 : 0;
+                badgeEl.setAttribute('data-tier', tier);
+            }
+            if (tagEl) {
+                const names = { dongryul: '✨ 동율루트', anime: '🎬 애니루트', club: '🎨 동아리루트A', club2: '🎨 동아리루트B', basic: '⚔️ 기본루트' };
+                tagEl.innerText = routeKey ? (names[routeKey] || names.basic) : '';
+                tagEl.setAttribute('data-route', routeKey);
+                tagEl.style.display = routeKey ? 'inline-flex' : 'none';
+            }
+        }
+
+        function gameLoop(timestamp) {
             if (!lastTime) lastTime = timestamp;
             const dt = timestamp - lastTime;
             lastTime = timestamp;
@@ -4444,19 +4470,9 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 }
                 drawSwordOnContext(ctx, currentLevel, 0, 60, 1, true);
                 ctx.restore();
-                ctx.save();
-                ctx.font = "bold 1.8rem 'Noto Sans KR', sans-serif";
-                ctx.fillStyle = "#2c3e50";
-                ctx.textAlign = "center";
-                ctx.fillText(`Lv.${currentLevel} ${getSwordName(currentLevel, currentRoute)}`, cx, 40 + suspenseShakeY, canvas.width - 24);
-                if (currentLevel >= 11 && currentLevel <= 40) {
-                    ctx.font = "bold 12px 'Noto Sans KR', sans-serif";
-                    ctx.fillStyle = currentRoute === 'dongryul' ? "#8e44ad" : (currentRoute === 'anime' ? "#e74c3c" : (currentRoute === 'club' ? "#27ae60" : (currentRoute === 'club2' ? "#16a085" : "#2980b9")));
-                    ctx.fillText(currentRoute === 'dongryul' ? "✨ 동율루트" : (currentRoute === 'anime' ? "🎬 애니루트" : (currentRoute === 'club' ? "🎨 동아리루트A" : (currentRoute === 'club2' ? "🎨 동아리루트B" : "⚔️ 기본루트"))), cx, 60 + suspenseShakeY);
-                }
-                ctx.restore();
             }
 
+            updateStageHud();
             updateAndDrawSwingFX(ctx, dt);
             drawActiveItemsOnCanvas(ctx);
 
@@ -4964,6 +4980,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const helpBody = document.getElementById('help-modal-body');
             if (tutorialBox && helpBody) {
                 helpBody.innerHTML = tutorialBox.innerHTML;
+                helpBody.querySelectorAll('details').forEach(d => d.open = true);
             }
             document.getElementById('help-modal').style.display = 'flex';
         }
@@ -4999,7 +5016,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const btn = document.getElementById('fullscreen-btn');
             if (!btn) return;
             const isFs = document.fullscreenElement || document.webkitFullscreenElement;
-            btn.innerText = isFs ? '↙ 창모드' : '⛶ 전체화면';
+            btn.innerHTML = isFs ? '<span class="hud-ico">↙</span><span class="hud-lbl">창모드</span>' : '<span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span>';
         }
 
         document.addEventListener('fullscreenchange', updateFullscreenBtn);
