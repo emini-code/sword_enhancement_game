@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<!-- 검강화게임 교사용 실시간 현황판 v34.19 -->
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚔️ 검강화게임 교사용 실시간 현황판</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #273449;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --purple: #a78bfa;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.8); }
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+        .btn {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn:hover { background: #334155; border-color: #475569; }
+        .btn-active {
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+
+        /* KPI Summary Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+        .kpi-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .kpi-value {
+            font-size: 1.55rem;
+            font-weight: 900;
+        }
+
+        /* Controls Bar */
+        .controls {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            font-weight: 700;
+            margin-right: 4px;
+        }
+        select {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            font-weight: 600;
+        }
+
+        /* Table View */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th {
+            text-align: left;
+            padding: 12px 14px;
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 0.8rem;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+            white-space: nowrap;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .status-active { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+        .status-idle { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+        .status-away { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+        .route-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            margin-left: 6px;
+            background: rgba(148, 163, 184, 0.15);
+            color: #cbd5e1;
+        }
+        .acc-high { color: #4ade80; font-weight: 700; }
+        .acc-mid { color: #38bdf8; font-weight: 700; }
+        .acc-warn { color: #fbbf24; font-weight: 700; }
+        .acc-low { color: #f87171; font-weight: 700; }
+
+        /* Card View (TV / Large Screen Mode) */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 14px;
+        }
+        .student-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .student-card.border-active { border-left: 4px solid var(--green); }
+        .student-card.border-idle { border-left: 4px solid var(--amber); }
+        .student-card.border-away { border-left: 4px solid var(--red); }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-id { font-size: 1.08rem; font-weight: 900; }
+        .card-sword { font-size: 0.96rem; font-weight: 700; color: #fde047; }
+        .card-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.55);
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.78rem;
+        }
+        .card-metrics strong { display: block; font-size: 0.95rem; margin-top: 2px; }
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="title-wrap">
+                <h1>⚔️ 검강화게임 실시간 현황판</h1>
+                <span id="conn-badge" class="live-pill"><span class="live-dot"></span>LIVE 연결 중</span>
+            </div>
+            <div class="header-right">
+                <span id="clock-display">--:--:--</span>
+                <button class="btn" onclick="window.open('index.html', '_blank')">🎮 게임 열기</button>
+                <button class="btn btn-danger" id="btn-clear-class">🗑️ 현재 필터 기록 초기화</button>
+            </div>
+        </header>
+
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">전체 참여 학생</div>
+                <div class="kpi-value" id="kpi-total">0명</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🟢 활동 중 (1분 이내)</div>
+                <div class="kpi-value" id="kpi-active" style="color:var(--green);">0명</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🟡 잠시 멈춤 (1~3분)</div>
+                <div class="kpi-value" id="kpi-idle" style="color:var(--amber);">0명</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🔴 이탈 의심 (3분+)</div>
+                <div class="kpi-value" id="kpi-away" style="color:var(--red);">0명</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">평균 퀴즈 정답률</div>
+                <div class="kpi-value" id="kpi-acc" style="color:var(--accent);">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">현재 최고 도달 Lv</div>
+                <div class="kpi-value" id="kpi-maxlv" style="color:#fde047;">Lv.0</div>
+            </div>
+        </section>
+
+        <section class="controls">
+            <div class="filter-group">
+                <span class="filter-label">학년</span>
+                <select id="filter-grade">
+                    <option value="ALL">전체 학년</option>
+                    <option value="1">1학년</option>
+                    <option value="2">2학년</option>
+                    <option value="3">3학년</option>
+                </select>
+                <span class="filter-label" style="margin-left:8px;">반</span>
+                <select id="filter-class">
+                    <option value="ALL">전체 반</option>
+                </select>
+                <span class="filter-label" style="margin-left:8px;">상태</span>
+                <select id="filter-status">
+                    <option value="ALL">전체 상태</option>
+                    <option value="active">🟢 활동 중</option>
+                    <option value="idle">🟡 잠시 멈춤</option>
+                    <option value="away">🔴 이탈 의심</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">정렬</span>
+                <select id="sort-by">
+                    <option value="lastActiveAt">최근 활동순</option>
+                    <option value="maxLevel">최고 Lv순 (랭킹)</option>
+                    <option value="currentLevel">현재 Lv순</option>
+                    <option value="problemsSolved">푼 문제순</option>
+                    <option value="quizAccuracy">정답률 낮은순 (찍기 확인)</option>
+                    <option value="quizAccuracyDesc">정답률 높은순</option>
+                    <option value="studentId">학번순</option>
+                </select>
+                <button class="btn btn-active" id="btn-view-table">📋 표 보기</button>
+                <button class="btn" id="btn-view-cards">📺 카드 보기 (TV용)</button>
+            </div>
+        </section>
+
+        <main id="view-table-wrap" class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>상태</th>
+                        <th>학번 / 이름</th>
+                        <th>현재 검 (루트)</th>
+                        <th>최고 Lv</th>
+                        <th>강화 횟수</th>
+                        <th>푼 문제</th>
+                        <th>정답률</th>
+                        <th>최근 행동</th>
+                        <th>마지막 활동</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboard-tbody">
+                    <tr><td colspan="9" class="empty-state">실시간 데이터를 불러오는 중...</td></tr>
+                </tbody>
+            </table>
+        </main>
+
+        <main id="view-cards-wrap" class="card-grid" style="display:none;"></main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAWmMqwv3felLODWbx7k2JG3-Nyu6xa0Rc",
+            authDomain: "sowrd-ranking-data.firebaseapp.com",
+            projectId: "sowrd-ranking-data",
+            storageBucket: "sowrd-ranking-data.firebasestorage.app",
+            messagingSenderId: "638385408062",
+            appId: "1:638385408062:web:9fd5f31cab2d603567696f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let allStudents = [];
+        let viewMode = 'table'; // 'table' | 'cards'
+
+        const ROUTE_LABELS = {
+            common: '공통',
+            basic: '기본',
+            dongryul: '동율',
+            anime: '애니',
+            club: '동아리A',
+            club2: '동아리B'
+        };
+
+        function getStatus(lastActiveAt) {
+            const diffSec = Math.max(0, Math.floor((Date.now() - (lastActiveAt || 0)) / 1000));
+            if (diffSec < 60) return { key: 'active', label: '활동 중', cls: 'status-active', dot: '🟢', diffSec };
+            if (diffSec < 180) return { key: 'idle', label: '잠시 멈춤', cls: 'status-idle', dot: '🟡', diffSec };
+            return { key: 'away', label: '이탈 의심', cls: 'status-away', dot: '🔴', diffSec };
+        }
+
+        function formatElapsed(diffSec) {
+            if (diffSec < 10) return '방금 전';
+            if (diffSec < 60) return `${diffSec}초 전`;
+            const m = Math.floor(diffSec / 60);
+            const s = diffSec % 60;
+            if (m < 60) return `${m}분 ${s}초 전`;
+            const h = Math.floor(m / 60);
+            return `${h}시간 ${m % 60}분 전`;
+        }
+
+        function getAccClass(acc) {
+            if (acc === null || acc === undefined) return '';
+            if (acc >= 90) return 'acc-high';
+            if (acc >= 70) return 'acc-mid';
+            if (acc >= 50) return 'acc-warn';
+            return 'acc-low';
+        }
+
+        function refreshClassDropdown() {
+            const gradeVal = document.getElementById('filter-grade').value;
+            const classSel = document.getElementById('filter-class');
+            const prevVal = classSel.value;
+            const classes = Array.from(new Set(
+                allStudents
+                    .filter(s => gradeVal === 'ALL' || String(s.grade) === gradeVal)
+                    .map(s => s.classNum)
+                    .filter(Boolean)
+            )).sort((a, b) => a - b);
+
+            classSel.innerHTML = '<option value="ALL">전체 반</option>' +
+                classes.map(c => `<option value="${c}">${c}반</option>`).join('');
+            if (classes.map(String).includes(prevVal)) {
+                classSel.value = prevVal;
+            }
+        }
+
+        function getFilteredSortedList() {
+            const gradeVal = document.getElementById('filter-grade').value;
+            const classVal = document.getElementById('filter-class').value;
+            const statusVal = document.getElementById('filter-status').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            return allStudents
+                .map(s => ({ ...s, _status: getStatus(s.lastActiveAt) }))
+                .filter(s => {
+                    if (gradeVal !== 'ALL' && String(s.grade) !== gradeVal) return false;
+                    if (classVal !== 'ALL' && String(s.classNum) !== classVal) return false;
+                    if (statusVal !== 'ALL' && s._status.key !== statusVal) return false;
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (sortBy === 'lastActiveAt') return (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+                    if (sortBy === 'maxLevel') return (b.maxLevel || 0) - (a.maxLevel || 0) || (b.currentLevel || 0) - (a.currentLevel || 0);
+                    if (sortBy === 'currentLevel') return (b.currentLevel || 0) - (a.currentLevel || 0);
+                    if (sortBy === 'problemsSolved') return (b.problemsSolved || 0) - (a.problemsSolved || 0);
+                    if (sortBy === 'quizAccuracy') {
+                        const va = (a.quizAccuracy ?? 999);
+                        const vb = (b.quizAccuracy ?? 999);
+                        return va - vb;
+                    }
+                    if (sortBy === 'quizAccuracyDesc') {
+                        const va = (a.quizAccuracy ?? -1);
+                        const vb = (b.quizAccuracy ?? -1);
+                        return vb - va;
+                    }
+                    if (sortBy === 'studentId') return String(a.studentId || '').localeCompare(String(b.studentId || ''));
+                    return 0;
+                });
+        }
+
+        function renderDashboard() {
+            const list = getFilteredSortedList();
+
+            // KPI calculations
+            const total = list.length;
+            const activeCnt = list.filter(s => s._status.key === 'active').length;
+            const idleCnt = list.filter(s => s._status.key === 'idle').length;
+            const awayCnt = list.filter(s => s._status.key === 'away').length;
+            const accList = list.filter(s => s.quizAccuracy !== null && s.quizAccuracy !== undefined).map(s => Number(s.quizAccuracy));
+            const avgAcc = accList.length > 0 ? (accList.reduce((a, b) => a + b, 0) / accList.length).toFixed(1) + '%' : '-';
+            const topLv = list.reduce((mx, s) => Math.max(mx, Number(s.maxLevel || 0)), 0);
+
+            document.getElementById('kpi-total').innerText = `${total}명`;
+            document.getElementById('kpi-active').innerText = `${activeCnt}명`;
+            document.getElementById('kpi-idle').innerText = `${idleCnt}명`;
+            document.getElementById('kpi-away').innerText = `${awayCnt}명`;
+            document.getElementById('kpi-acc').innerText = avgAcc;
+            document.getElementById('kpi-maxlv').innerText = `Lv.${topLv}`;
+
+            const tbody = document.getElementById('dashboard-tbody');
+            const cardsWrap = document.getElementById('view-cards-wrap');
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="empty-state">현재 조건에 해당하는 접속 학생이 없습니다.</td></tr>';
+                cardsWrap.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">현재 조건에 해당하는 접속 학생이 없습니다.</div>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(s => {
+                const st = s._status;
+                const namePart = s.name ? ` ${s.name}` : '';
+                const routeLabel = ROUTE_LABELS[s.route] || '공통';
+                const accText = (s.quizAccuracy !== null && s.quizAccuracy !== undefined)
+                    ? `${Number(s.quizAccuracy).toFixed(1)}% <span style="color:var(--muted); font-size:0.78rem;">(${s.quizTotalCorrect ?? 0}/${s.quizTotalAnswered ?? 0})</span>`
+                    : '-';
+                return `<tr>
+                    <td><span class="status-badge ${st.cls}">${st.dot} ${st.label}</span></td>
+                    <td style="font-weight:700;">${s.studentId || '-'}${namePart}</td>
+                    <td><strong>${s.swordName || 'Lv.' + (s.currentLevel ?? 0)}</strong><span class="route-tag">${routeLabel}</span></td>
+                    <td style="color:#fde047; font-weight:700;">Lv.${s.maxLevel ?? 0}</td>
+                    <td>${s.enhanceCount ?? 0}회</td>
+                    <td>${s.problemsSolved ?? 0}문제</td>
+                    <td class="${getAccClass(s.quizAccuracy)}">${accText}</td>
+                    <td style="color:#cbd5e1;">${s.lastAction || '-'}</td>
+                    <td style="color:var(--muted);">${formatElapsed(st.diffSec)}</td>
+                </tr>`;
+            }).join('');
+
+            cardsWrap.innerHTML = list.map((s, idx) => {
+                const st = s._status;
+                const medal = idx === 0 ? '🥇 ' : (idx === 1 ? '🥈 ' : (idx === 2 ? '🥉 ' : ''));
+                const namePart = s.name ? ` ${s.name}` : '';
+                const accText = (s.quizAccuracy !== null && s.quizAccuracy !== undefined) ? `${Number(s.quizAccuracy).toFixed(1)}%` : '-';
+                return `<div class="student-card border-${st.key}">
+                    <div class="card-top">
+                        <div class="card-id">${medal}${s.studentId || '-'}${namePart}</div>
+                        <span class="status-badge ${st.cls}">${st.dot} ${st.label}</span>
+                    </div>
+                    <div class="card-sword">${s.swordName || 'Lv.' + (s.currentLevel ?? 0)} <span class="route-tag">${ROUTE_LABELS[s.route] || '공통'}</span></div>
+                    <div class="card-metrics">
+                        <div>최고 Lv<strong style="color:#fde047;">Lv.${s.maxLevel ?? 0}</strong></div>
+                        <div>푼 문제<strong>${s.problemsSolved ?? 0}</strong></div>
+                        <div>정답률<strong class="${getAccClass(s.quizAccuracy)}">${accText}</strong></div>
+                    </div>
+                    <div class="card-footer">
+                        <span>강화 ${s.enhanceCount ?? 0}회 · ${s.lastAction || '-'}</span>
+                        <span>${formatElapsed(st.diffSec)}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Firestore realtime subscription
+        onSnapshot(collection(db, 'live_status'), (snap) => {
+            allStudents = [];
+            snap.forEach(d => allStudents.push({ _docId: d.id, ...d.data() }));
+            document.getElementById('conn-badge').innerHTML = '<span class="live-dot"></span>LIVE 실시간 수신 중';
+            refreshClassDropdown();
+            renderDashboard();
+        }, (err) => {
+            console.error(err);
+            document.getElementById('conn-badge').innerHTML = '⚠️ 연결 오류 (Firestore 규칙 확인)';
+            document.getElementById('conn-badge').style.color = '#f87171';
+            document.getElementById('dashboard-tbody').innerHTML =
+                '<tr><td colspan="9" class="empty-state" style="color:#f87171;">데이터를 불러오지 못했습니다. Firestore 보안 규칙에서 <strong>live_status</strong> 컬렉션 읽기/쓰기가 허용되어 있는지 확인해 주세요.</td></tr>';
+        });
+
+        // Event bindings
+        document.getElementById('filter-grade').addEventListener('change', () => { refreshClassDropdown(); renderDashboard(); });
+        document.getElementById('filter-class').addEventListener('change', renderDashboard);
+        document.getElementById('filter-status').addEventListener('change', renderDashboard);
+        document.getElementById('sort-by').addEventListener('change', renderDashboard);
+
+        document.getElementById('btn-view-table').addEventListener('click', () => {
+            viewMode = 'table';
+            document.getElementById('view-table-wrap').style.display = 'block';
+            document.getElementById('view-cards-wrap').style.display = 'none';
+            document.getElementById('btn-view-table').classList.add('btn-active');
+            document.getElementById('btn-view-cards').classList.remove('btn-active');
+        });
+        document.getElementById('btn-view-cards').addEventListener('click', () => {
+            viewMode = 'cards';
+            document.getElementById('view-table-wrap').style.display = 'none';
+            document.getElementById('view-cards-wrap').style.display = 'grid';
+            document.getElementById('btn-view-cards').classList.add('btn-active');
+            document.getElementById('btn-view-table').classList.remove('btn-active');
+        });
+
+        document.getElementById('btn-clear-class').addEventListener('click', async () => {
+            const targets = getFilteredSortedList();
+            if (targets.length === 0) {
+                alert('삭제할 기록이 없습니다.');
+                return;
+            }
+            if (!confirm(`현재 화면에 표시된 ${targets.length}명의 실시간 현황 기록을 초기화하시겠습니까?\n(정식 랭킹 기록은 삭제되지 않습니다.)`)) {
+                return;
+            }
+            try {
+                await Promise.all(targets.map(s => deleteDoc(doc(db, 'live_status', s._docId))));
+            } catch (err) {
+                console.error(err);
+                alert('초기화 중 오류가 발생했습니다. Firestore 삭제 권한을 확인해 주세요.');
+            }
+        });
+
+        // 1-second clock & elapsed time refresh
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock-display').innerText = now.toLocaleTimeString('ko-KR', { hour12: false });
+            if (allStudents.length > 0) renderDashboard();
+        }, 1000);
+    </script>
+</body>
+</html>

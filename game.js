@@ -1,6 +1,6 @@
-/* 검강화게임 v34.17 - 핵심 게임 로직 */
+/* 검강화게임 v34.19 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v34.17';
+        const GAME_VERSION = 'v34.19';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -402,7 +402,7 @@
         function toggleSound() {
             soundEnabled = !soundEnabled;
             const btn = document.getElementById('sound-btn');
-            if (btn) btn.innerHTML = soundEnabled ? '<span class="hud-ico">🔊</span><span class="hud-lbl">효과음</span>' : '<span class="hud-ico">🔇</span><span class="hud-lbl">음소거</span>';
+            if (btn) btn.innerText = soundEnabled ? '🔊 효과음' : '🔇 음소거';
         }
 
         function playTone(freq, type, startTime, duration, volume = 0.25, slideTo = null) {
@@ -705,6 +705,7 @@
         }
 
         function triggerAutoSave(immediate = false) {
+            reportLiveStatus(pendingLiveAction || '활동 중', false);
             if (typeof window.saveGameState !== 'function') return;
             if (saveTimeout) clearTimeout(saveTimeout);
             if (immediate) {
@@ -1879,6 +1880,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 document.getElementById('quiz-streak').innerText = `🔥 연속 정답: ${quizStreak}`;
                 updateStreakGaugeUI(true);
                 successActions.style.display = 'flex';
+                reportLiveStatus('퀴즈 정답', false);
                 triggerAutoSave();
             } else {
                 if (isRequiredQuiz) {
@@ -1933,6 +1935,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     successActions.innerHTML = `<button id="btn-wrong-confirm" class="quiz-btn" disabled style="background:#95a5a6; color:white; margin:0; flex:1; cursor:not-allowed;">⏳ 잠시 대기 중... (${remainSec}초)</button>`;
                     successActions.style.display = 'flex';
 
+                    reportLiveStatus('퀴즈 오답', false);
                     clearWrongRevealTimer();
                     wrongRevealTimerId = setInterval(() => {
                         remainSec--;
@@ -1982,7 +1985,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             Object.keys(tabs).forEach(key => {
                 const isActive = (key === tab);
                 tabs[key].content.style.display = isActive ? 'flex' : 'none';
-                tabs[key].btn.classList.toggle('active', isActive);
+                tabs[key].btn.style.background = isActive ? '#f1c40f' : '#eee';
+                tabs[key].btn.style.fontWeight = isActive ? 'bold' : 'normal';
             });
 
             if (tab === 'sword-shop') updateSwordShopUI();
@@ -2006,11 +2010,13 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 if (maxReached >= item.lvl) {
                     btn.disabled = false;
                     btn.innerText = `구매하기 (${item.price.toLocaleString()}G)`;
-                    btn.classList.remove('is-locked');
+                    btn.style.background = '#fdfbf7';
+                    btn.style.color = '#2c3e50';
                 } else {
                     btn.disabled = true;
                     btn.innerText = `🔒 Lv.${item.lvl} 도달 시 해금 (현재 최고 Lv.${maxReached})`;
-                    btn.classList.add('is-locked');
+                    btn.style.background = '#ecf0f1';
+                    btn.style.color = '#7f8c8d';
                 }
             });
         }
@@ -2555,10 +2561,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         function updateEnhanceBtnUI() {
             if (!btnEnhance) return;
             if (isFever) {
-                btnEnhance.innerHTML = '<span class="eb-main">🌈 피버 광클 강화!</span><span class="eb-cost free">무료</span>';
+                btnEnhance.innerText = '🌈 피버 광클 강화! (무료)';
             } else {
                 const cost = getEnhanceCost(currentLevel);
-                btnEnhance.innerHTML = `<span class="eb-main">✨ 강화하기!</span><span class="eb-cost">-${cost}G</span>`;
+                btnEnhance.innerText = `✨ 강화하기! (-${cost}G)`;
             }
         }
 
@@ -2710,6 +2716,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             hammerState = 'SWING_BACK';
             hammerAngle = 0;
             enhanceChargeElapsed = 0;
+            reportLiveStatus('강화 시도', false);
         }
 
         function openRouteSelectModal(lvl = currentLevel) {
@@ -4354,37 +4361,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             triggerCanvasSwing(x, y);
         });
 
-        
-        /** --- 무대 HUD (레벨 배지 · 검 이름 · 루트 · 진행도) : HTML 로 표시 --- */
-        let _stageHudKey = '';
-        function updateStageHud() {
-            const routeKey = (currentLevel >= 11 && currentLevel <= 40) ? currentRoute : '';
-            const key = `${currentLevel}|${routeKey}`;
-            if (key === _stageHudKey) return;
-            _stageHudKey = key;
-            const numEl = document.getElementById('stage-level-num');
-            const nameEl = document.getElementById('stage-sword-name');
-            const tagEl = document.getElementById('stage-route-tag');
-            const fillEl = document.getElementById('stage-progress-fill');
-            const txtEl = document.getElementById('stage-progress-txt');
-            const badgeEl = document.getElementById('stage-level-badge');
-            if (numEl) numEl.innerText = currentLevel;
-            if (nameEl) nameEl.innerText = getSwordName(currentLevel, currentRoute);
-            if (fillEl) fillEl.style.width = `${Math.min(100, (currentLevel / 40) * 100)}%`;
-            if (txtEl) txtEl.innerText = `${currentLevel} / 40강`;
-            if (badgeEl) {
-                const tier = currentLevel >= 36 ? 5 : currentLevel >= 30 ? 4 : currentLevel >= 20 ? 3 : currentLevel >= 10 ? 2 : currentLevel >= 1 ? 1 : 0;
-                badgeEl.setAttribute('data-tier', tier);
-            }
-            if (tagEl) {
-                const names = { dongryul: '✨ 동율루트', anime: '🎬 애니루트', club: '🎨 동아리루트A', club2: '🎨 동아리루트B', basic: '⚔️ 기본루트' };
-                tagEl.innerText = routeKey ? (names[routeKey] || names.basic) : '';
-                tagEl.setAttribute('data-route', routeKey);
-                tagEl.style.display = routeKey ? 'inline-flex' : 'none';
-            }
-        }
-
-        function gameLoop(timestamp) {
+                function gameLoop(timestamp) {
             if (!lastTime) lastTime = timestamp;
             const dt = timestamp - lastTime;
             lastTime = timestamp;
@@ -4467,9 +4444,19 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 }
                 drawSwordOnContext(ctx, currentLevel, 0, 60, 1, true);
                 ctx.restore();
+                ctx.save();
+                ctx.font = "bold 1.8rem 'Noto Sans KR', sans-serif";
+                ctx.fillStyle = "#2c3e50";
+                ctx.textAlign = "center";
+                ctx.fillText(`Lv.${currentLevel} ${getSwordName(currentLevel, currentRoute)}`, cx, 40 + suspenseShakeY, canvas.width - 24);
+                if (currentLevel >= 11 && currentLevel <= 40) {
+                    ctx.font = "bold 12px 'Noto Sans KR', sans-serif";
+                    ctx.fillStyle = currentRoute === 'dongryul' ? "#8e44ad" : (currentRoute === 'anime' ? "#e74c3c" : (currentRoute === 'club' ? "#27ae60" : (currentRoute === 'club2' ? "#16a085" : "#2980b9")));
+                    ctx.fillText(currentRoute === 'dongryul' ? "✨ 동율루트" : (currentRoute === 'anime' ? "🎬 애니루트" : (currentRoute === 'club' ? "🎨 동아리루트A" : (currentRoute === 'club2' ? "🎨 동아리루트B" : "⚔️ 기본루트"))), cx, 60 + suspenseShakeY);
+                }
+                ctx.restore();
             }
 
-            updateStageHud();
             updateAndDrawSwingFX(ctx, dt);
             drawActiveItemsOnCanvas(ctx);
 
@@ -4819,13 +4806,156 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             btn.innerText = collapsed ? '펼치기 ▼' : '접기 ▲';
         }
 
+        /** --- 교사용 실시간 현황판(live_status) 전송 로직 --- */
+        const LIVE_PROFILE_STORAGE_KEY = 'sword_live_student_profile_v1';
+        const LIVE_REPORT_INTERVAL_MS = 12000; // 무료 한도 절약: 최소 12초 간격으로 묶어서 전송
+        let liveStudentProfile = null;
+        let lastLiveReportTime = 0;
+        let liveReportTimerId = null;
+        let pendingLiveAction = '활동 중';
+
+        function loadSavedStudentProfile() {
+            try {
+                const raw = localStorage.getItem(LIVE_PROFILE_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.grade && parsed.classNum && parsed.number) {
+                    liveStudentProfile = parsed;
+                    const gEl = document.getElementById('live-grade');
+                    const cEl = document.getElementById('live-class');
+                    const nEl = document.getElementById('live-number');
+                    const nameEl = document.getElementById('live-name');
+                    if (gEl && !gEl.value) gEl.value = parsed.grade;
+                    if (cEl && !cEl.value) cEl.value = parsed.classNum;
+                    if (nEl && !nEl.value) nEl.value = parsed.number;
+                    if (nameEl && !nameEl.value && parsed.name) nameEl.value = parsed.name;
+                    updateStudentHudBadge();
+                }
+            } catch (e) { /* 무시 */ }
+        }
+
+        function saveStudentProfile(grade, classNum, number, name) {
+            const studentId = `${grade}${classNum}${String(number).padStart(2, '0')}`;
+            liveStudentProfile = {
+                grade,
+                classNum,
+                number,
+                studentId,
+                docId: `${grade}-${classNum}-${number}`,
+                name: (name || '').trim()
+            };
+            try {
+                localStorage.setItem(LIVE_PROFILE_STORAGE_KEY, JSON.stringify(liveStudentProfile));
+            } catch (e) { /* 무시 */ }
+            updateStudentHudBadge();
+        }
+
+        function updateStudentHudBadge() {
+            const badge = document.getElementById('hud-student-badge');
+            if (!badge) return;
+            if (!liveStudentProfile) {
+                badge.style.display = 'none';
+                return;
+            }
+            const label = liveStudentProfile.name
+                ? `👤 ${liveStudentProfile.studentId} ${liveStudentProfile.name}`
+                : `👤 ${liveStudentProfile.studentId}`;
+            badge.innerText = label;
+            badge.style.display = 'inline-flex';
+        }
+
+        function promptEditStudentProfile() {
+            const curId = liveStudentProfile ? `${liveStudentProfile.grade}-${liveStudentProfile.classNum}-${liveStudentProfile.number}` : '';
+            const input = prompt('학번을 "학년-반-번호" 형식으로 입력하세요 (예: 1-2-15)', curId);
+            if (!input) return;
+            const parts = input.trim().split(/[-.\s]+/).map(v => parseInt(v, 10));
+            if (parts.length < 3 || parts.some(v => isNaN(v) || v < 1)) {
+                alert('올바른 형식(예: 1-2-15)으로 입력해 주세요.');
+                return;
+            }
+            const nameInput = prompt('이름을 입력하세요 (선택, 비워두려면 확인)', liveStudentProfile ? liveStudentProfile.name : '');
+            saveStudentProfile(parts[0], parts[1], parts[2], nameInput || '');
+            reportLiveStatus('학생 정보 변경', true);
+        }
+
+        function flushLiveStatusReport() {
+            liveReportTimerId = null;
+            if (!liveStudentProfile || typeof window.updateFirebaseLiveStatus !== 'function') return;
+            lastLiveReportTime = Date.now();
+
+            const acc = quizTotalAnswered > 0
+                ? Math.round((quizTotalCorrect / quizTotalAnswered) * 1000) / 10
+                : null;
+            const quizBadgeEl = document.getElementById('active-quiz-badge');
+            const quizTitle = quizBadgeEl ? quizBadgeEl.innerText.trim() : '';
+
+            window.updateFirebaseLiveStatus({
+                docId: liveStudentProfile.docId,
+                grade: liveStudentProfile.grade,
+                classNum: liveStudentProfile.classNum,
+                number: liveStudentProfile.number,
+                studentId: liveStudentProfile.studentId,
+                name: liveStudentProfile.name,
+                currentLevel,
+                maxLevel: Math.max(playerStats.maxLevel || 0, currentLevel),
+                route: currentLevel >= 11 ? currentRoute : 'common',
+                swordName: `Lv.${currentLevel} ${getSwordName(currentLevel, currentRoute)}`,
+                enhanceCount: playerStats.enhanceCount,
+                problemsSolved: playerStats.problemsSolved,
+                quizTotalAnswered,
+                quizTotalCorrect,
+                quizAccuracy: acc,
+                gold: Math.round(gold * 10) / 10,
+                lastAction: pendingLiveAction || '활동 중',
+                quizTitle,
+                version: GAME_VERSION
+            });
+        }
+
+        function reportLiveStatus(actionLabel = '활동 중', force = false) {
+            if (!liveStudentProfile) return;
+            pendingLiveAction = actionLabel;
+            const now = Date.now();
+            const elapsed = now - lastLiveReportTime;
+
+            if (force || elapsed >= LIVE_REPORT_INTERVAL_MS) {
+                if (liveReportTimerId) {
+                    clearTimeout(liveReportTimerId);
+                    liveReportTimerId = null;
+                }
+                flushLiveStatusReport();
+            } else if (!liveReportTimerId) {
+                liveReportTimerId = setTimeout(flushLiveStatusReport, LIVE_REPORT_INTERVAL_MS - elapsed);
+            }
+        }
+
         function startGame() {
             if (!window.quizData) {
                 alert("퀴즈 데이터가 아직 로드되지 않았습니다.");
                 return;
             }
+            const gVal = parseInt(document.getElementById('live-grade')?.value, 10);
+            const cVal = parseInt(document.getElementById('live-class')?.value, 10);
+            const nVal = parseInt(document.getElementById('live-number')?.value, 10);
+            const nameVal = (document.getElementById('live-name')?.value || '').trim();
+
+            const isStudentMode = new URLSearchParams(window.location.search).getAll('quiz').length > 0;
+            const hasFullId = gVal >= 1 && cVal >= 1 && nVal >= 1;
+
+            if (isStudentMode && !hasFullId) {
+                alert("학년, 반, 번호를 모두 입력한 뒤 게임을 시작해 주세요!");
+                return;
+            }
+            if (hasFullId) {
+                saveStudentProfile(gVal, cVal, nVal, nameVal);
+            }
+
             const titleScreen = document.getElementById('title-screen');
             if (titleScreen) titleScreen.style.display = 'none';
+
+            if (liveStudentProfile) {
+                reportLiveStatus('게임 시작', true);
+            }
         }
 
         /** --- 도움말 모달 로직 --- */
@@ -4834,7 +4964,6 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const helpBody = document.getElementById('help-modal-body');
             if (tutorialBox && helpBody) {
                 helpBody.innerHTML = tutorialBox.innerHTML;
-                helpBody.querySelectorAll('details').forEach(d => d.open = true);
             }
             document.getElementById('help-modal').style.display = 'flex';
         }
@@ -4870,7 +4999,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const btn = document.getElementById('fullscreen-btn');
             if (!btn) return;
             const isFs = document.fullscreenElement || document.webkitFullscreenElement;
-            btn.innerHTML = isFs ? '<span class="hud-ico">↙</span><span class="hud-lbl">창모드</span>' : '<span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span>';
+            btn.innerText = isFs ? '↙ 창모드' : '⛶ 전체화면';
         }
 
         document.addEventListener('fullscreenchange', updateFullscreenBtn);
@@ -4912,6 +5041,9 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 rescueCoinCount: Number(playerStats.rescueCoinCount || 0),
                 rescueCount: Number(playerStats.rescueHelperCount || 0) + Number(playerStats.rescueQuizCount || 0) + Number(playerStats.rescueCoinCount || 0),
                 problemsSolved: playerStats.problemsSolved,
+                quizTotalAnswered,
+                quizTotalCorrect,
+                quizAccuracy: quizTotalAnswered > 0 ? Math.round((quizTotalCorrect / quizTotalAnswered) * 1000) / 10 : null,
                 freeGoldClicks: playerStats.freeGoldClicks,
                 itemsUsed: playerStats.itemsUsed,
                 totalGoldEarned: playerStats.totalGoldEarned,
@@ -4925,11 +5057,19 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const routeNames = { basic: '⚔️ 기본루트', dongryul: '✨ 동율루트', anime: '🎬 애니루트', club: '🎨 동아리루트A', club2: '🎨 동아리루트B', common: '🌱 공통구간' };
             const el = document.getElementById('rank-my-stats');
             if (el) {
-                el.innerHTML = `<strong>내 현재 기록 (${s.version} · ${routeNames[s.route] || '🌱 공통구간'}):</strong> 최고 <strong>Lv.${s.maxLevel}</strong> | 강화 ${s.enhanceCount}회 (대성공 ${s.greatCount} / 성공 ${s.successCount} / 유지 ${s.maintainCount} / 실패 ${s.failCount} / 파괴 ${s.destroyCount} / 파괴 방어 ${s.rescueCount} [조력자 ${s.rescueHelperCount}·긴급퀴즈 ${s.rescueQuizCount}·동전 ${s.rescueCoinCount}]) | 푼 문제 ${s.problemsSolved}개 | 파견 클릭 ${s.freeGoldClicks}회 | 사용 아이템 ${s.itemsUsed}개 | 획득 총 골드 ${Number(s.totalGoldEarned ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })}G | 배율 x${Number(s.multiplier ?? 1).toFixed(1)}`;
+                el.innerHTML = `<strong>내 현재 기록 (${s.version} · ${routeNames[s.route] || '🌱 공통구간'}):</strong> 최고 <strong>Lv.${s.maxLevel}</strong> | 강화 ${s.enhanceCount}회 (대성공 ${s.greatCount} / 성공 ${s.successCount} / 유지 ${s.maintainCount} / 실패 ${s.failCount} / 파괴 ${s.destroyCount} / 파괴 방어 ${s.rescueCount} [조력자 ${s.rescueHelperCount}·긴급퀴즈 ${s.rescueQuizCount}·동전 ${s.rescueCoinCount}]) | 푼 문제 ${s.problemsSolved}개 | 정답률 ${s.quizAccuracy !== null ? s.quizAccuracy.toFixed(1) + '%' : '-'} | 파견 클릭 ${s.freeGoldClicks}회 | 사용 아이템 ${s.itemsUsed}개 | 획득 총 골드 ${Number(s.totalGoldEarned ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })}G | 배율 x${Number(s.multiplier ?? 1).toFixed(1)}`;
             }
         }
 
         function openRankingModal() {
+            if (liveStudentProfile) {
+                const gEl = document.getElementById('rank-grade');
+                const cEl = document.getElementById('rank-class');
+                const nEl = document.getElementById('rank-number');
+                if (gEl && !gEl.value) gEl.value = liveStudentProfile.grade;
+                if (cEl && !cEl.value) cEl.value = liveStudentProfile.classNum;
+                if (nEl && !nEl.value) nEl.value = liveStudentProfile.number;
+            }
             updateMyStatsPreview();
             document.getElementById('ranking-modal').style.display = 'flex';
             refreshRankings();
@@ -4938,10 +5078,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         async function refreshRankings() {
             const tbody = document.getElementById('ranking-table-body');
             if (typeof window.loadFirebaseRankings !== 'function') {
-                tbody.innerHTML = '<tr><td colspan="17" style="padding:20px; color:#c0392b;">Firebase 연결을 초기화하는 중입니다. 잠시 후 다시 시도하세요.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="18" style="padding:20px; color:#c0392b;">Firebase 연결을 초기화하는 중입니다. 잠시 후 다시 시도하세요.</td></tr>';
                 return;
             }
-            tbody.innerHTML = '<tr><td colspan="17" style="padding:20px; color:#7f8c8d;">⏳ 랭킹 불러오는 중...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="18" style="padding:20px; color:#7f8c8d;">⏳ 랭킹 불러오는 중...</td></tr>';
             await window.loadFirebaseRankings();
         }
 
@@ -5426,7 +5566,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         window.onload = function() {
             const vBadge = document.getElementById('version-badge');
             if (vBadge) vBadge.innerText = GAME_VERSION;
-            initQuizSelector();
+            loadSavedStudentProfile();
+        initQuizSelector();
             updateGoldUI();
             updateItemUI();
             updateProbUI();
