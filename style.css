@@ -2083,7 +2083,7 @@
         }
 
         /* =========================================================
-           v35.3 B안: 3단 대시보드형 UI 최적화 오버라이드
+           v35.6 B안: 3단 대시보드형 UI 최적화 오버라이드
            ========================================================= */
         body {
             padding-top: 64px;
@@ -2099,7 +2099,7 @@
             min-height: 54px;
             z-index: 4500;
             background: rgba(253, 251, 247, 0.96);
-            backdrop-filter: blur(6px);
+            
             border-bottom: 3px solid var(--border-color);
             box-shadow: 0 3px 0 rgba(52, 73, 94, 0.14);
             display: flex;
@@ -2774,7 +2774,7 @@
 
 
 /* =====================================================================
-   v35.3  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
+   v35.6  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
    1.토큰 2.배경/버튼 3.HUD 4.타이틀 5.레이아웃 6.카드 7.무대 8.확률/강화버튼
    9.아이템/탭/상점 10.파견 11.모달 12.퀴즈 13.랭킹/도감 14.반응형
    ===================================================================== */
@@ -2810,7 +2810,7 @@ body {
         radial-gradient(1100px 620px at 50% -8%, #2a3590 0%, rgba(42, 53, 144, 0) 62%),
         radial-gradient(760px 520px at 100% 100%, #3d1d78 0%, rgba(61, 29, 120, 0) 60%),
         radial-gradient(640px 420px at 0% 70%, #0e4a7a 0%, rgba(14, 74, 122, 0) 60%),
-        linear-gradient(180deg, #0b1030 0%, #060a1c 100%) fixed !important;
+        linear-gradient(180deg, #0b1030 0%, #060a1c 100%) !important;
     color: var(--g-text);
     font-family: var(--g-font);
     font-size: 16px !important;
@@ -2864,7 +2864,7 @@ body #top-hud-bar {
     height: 60px; min-height: 60px; box-sizing: border-box;
     display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 0 18px;
     background: linear-gradient(180deg, rgba(14, 20, 56, .94), rgba(8, 12, 36, .88));
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+     
     border: 0; border-bottom: 1px solid var(--g-line); box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
 }
 body .hud-left { display: flex; align-items: center; gap: 10px; min-width: 0; order: 0; width: auto; }
@@ -2954,7 +2954,7 @@ body #ui-panel { grid-column: 3; grid-row: 1; display: flex; flex-direction: col
 /* ---------- 6. 공통 카드 ---------- */
 body .dash-card, body #left-panel #sacrifice-panel, body #prob-panel, body #stage-card {
     background: var(--g-card) !important; color: var(--g-text); border: 1px solid var(--g-line) !important; border-radius: 22px !important;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .07) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .07) !important;  
     padding: 14px !important; box-sizing: border-box; width: 100%; max-width: none !important;
 }
 .dash-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px !important; padding: 0 !important; border: 0 !important; background: none !important; color: #fff; }
@@ -3000,7 +3000,7 @@ body #stage-card { padding: 10px !important; }
 #stage-level-badge[data-tier="4"] { background: linear-gradient(160deg, #ffe27a, #ff9f1c); color: #3a2600; box-shadow: 0 4px 0 #a56a00, 0 0 30px rgba(255, 190, 40, .7); }
 #stage-level-badge[data-tier="5"] { background: linear-gradient(160deg, #ff7a8a, #e0245e 55%, #7a2cff); box-shadow: 0 4px 0 #7d0f3a, 0 0 34px rgba(255, 70, 110, .75); animation: tier-glow 1.6s ease-in-out infinite; }
 @keyframes tier-glow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
-#stage-title { min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 7px 14px 8px; border-radius: 16px; background: rgba(8, 12, 44, .62); border: 1px solid rgba(170, 195, 255, .3); backdrop-filter: blur(6px); }
+#stage-title { min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 7px 14px 8px; border-radius: 16px; background: rgba(8, 12, 44, .62); border: 1px solid rgba(170, 195, 255, .3);  }
 #stage-sword-name { font-family: var(--g-font-display); font-size: 1.4rem; line-height: 1.15; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4); word-break: keep-all; }
 #stage-route-tag { display: none; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; color: #fff; background: #2b6fe0; border: 1px solid rgba(255,255,255,.35); }
 #stage-route-tag[data-route="dongryul"] { background: #7b4be0; } #stage-route-tag[data-route="anime"] { background: #e0245e; }
@@ -3022,7 +3022,7 @@ body #canvas-wrapper::before { content: ""; position: absolute; inset: 0; pointe
     animation: bg-twinkle 3.2s ease-in-out infinite alternate; }
 .stage-floor { position: absolute; left: 50%; bottom: 10%; width: 62%; height: 12%; transform: translateX(-50%); z-index: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(20, 28, 90, .55) 0%, rgba(20, 28, 90, 0) 70%); }
 body #gameCanvas { position: relative; z-index: 1; display: block; width: 100% !important; max-width: 100% !important; height: 100%; aspect-ratio: 1 / 1; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; cursor: pointer; }
-body #tier-lock-overlay { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 10; background: rgba(8, 12, 40, .90) !important; backdrop-filter: blur(6px); border: 0 !important; border-radius: 20px !important; flex-direction: column; justify-content: center; align-items: center; padding: 18px 20px !important; text-align: center; box-sizing: border-box; }
+body #tier-lock-overlay { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; z-index: 10; background: rgba(8, 12, 40, .90) !important;  border: 0 !important; border-radius: 20px !important; flex-direction: column; justify-content: center; align-items: center; padding: 18px 20px !important; text-align: center; box-sizing: border-box; }
 .lock-ico { font-size: 3rem; margin-bottom: 6px; filter: drop-shadow(0 0 16px rgba(255, 200, 70, .6)); }
 body #tier-lock-title { font-family: var(--g-font-display); font-size: 1.6rem !important; color: var(--g-gold) !important; margin-bottom: 8px; font-weight: 400 !important; }
 body #tier-lock-msg { font-size: .98rem !important; color: #dfe7ff !important; line-height: 1.55; margin: 0 0 14px !important; word-break: keep-all; font-weight: 500 !important; }
@@ -3116,7 +3116,7 @@ body #btn-dispatch-action.recall-mode { background: linear-gradient(180deg, #ff7
 body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !important; color: #9fb1e0 !important; box-shadow: none !important; }
 
 /* ---------- 11. 팝업(모달) 공통: 밝은 카드 ---------- */
-#quiz-modal, #custom-alert-modal, #sacrifice-confirm-modal, #enhance-confirm-modal, #route-select-modal, #rescue-helper-modal, #rescue-coin-modal, #qr-modal, #help-modal, #dict-modal, #ranking-modal { background: rgba(4, 7, 26, .78) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#quiz-modal, #custom-alert-modal, #sacrifice-confirm-modal, #enhance-confirm-modal, #route-select-modal, #rescue-helper-modal, #rescue-coin-modal, #qr-modal, #help-modal, #dict-modal, #ranking-modal { background: rgba(4, 7, 26, .78) !important;   }
 #quiz-content, #custom-alert-content, #sacrifice-confirm-content, #enhance-confirm-content, #route-select-content, #rescue-helper-content, #rescue-coin-content, #qr-modal-content, #help-modal-content {
     background: linear-gradient(180deg, #ffffff 0%, #eef3ff 100%) !important; background-image: none; border: 0 !important; border-radius: 26px !important; color: #1c2547;
     box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .6) inset !important;
@@ -3336,7 +3336,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     #hud-student-badge { font-size: .74rem !important; padding: 3px 8px; }
 }
 
-/* ---------- 16. v35.3 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
+/* ---------- 16. v35.6 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
 #title-box.teacher-mode {
     max-width: 960px !important;
 }
@@ -3400,8 +3400,15 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
 }
 .title-right-col #start-game-btn {
     position: static !important;
-    margin-top: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    align-self: stretch;
+    margin: auto auto 0 auto !important;
+    box-sizing: border-box;
     box-shadow: 0 5px 0 #a56a00, 0 14px 30px rgba(255, 170, 30, .35) !important;
+}
+#title-box:not(.teacher-mode) .title-split-layout {
+    margin-bottom: 16px;
 }
 .title-right-col #start-game-btn:disabled {
     box-shadow: 0 4px 0 #2e3558 !important;
@@ -3415,7 +3422,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     }
 }
 
-/* ---------- 17. v35.3 교사 선물 수신 알림 토스트 ---------- */
+/* ---------- 17. v35.6 교사 선물 수신 알림 토스트 ---------- */
 #teacher-gift-toast {
     position: fixed;
     top: 74px;
@@ -3459,4 +3466,300 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     font-size: .85rem;
     color: #9ee6ff;
     font-weight: 600;
+}
+
+/* ---------- 18. v35.6 다크모드 / 라이트모드 테마 ---------- */
+#title-box { position: relative; }
+#title-theme-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, .10);
+    color: #eef3ff;
+    border: 1px solid rgba(160, 185, 255, .32);
+    box-shadow: none !important;
+    cursor: pointer;
+    z-index: 5;
+}
+#title-theme-btn:hover {
+    background: rgba(255, 210, 63, .22);
+    border-color: rgba(255, 210, 63, .6);
+}
+
+/* 라이트 모드 토큰 및 오버라이드 */
+html.light-mode { background: #edf2ff; }
+body.light-mode {
+    --g-bg0: #edf2ff;
+    --g-card: rgba(255, 255, 255, 0.90);
+    --g-line: rgba(43, 58, 120, 0.16);
+    --g-text: #1c2547;
+    --g-mute: #52628a;
+    --g-gold: #c97a00;
+    --g-cyan: #0284c7;
+    --g-orange: #ea580c;
+    background:
+        radial-gradient(1000px 580px at 50% -10%, #dbeafe 0%, rgba(219, 234, 254, 0) 65%),
+        radial-gradient(760px 520px at 100% 100%, #ede9fe 0%, rgba(237, 233, 254, 0) 60%),
+        radial-gradient(640px 420px at 0% 70%, #e0f2fe 0%, rgba(224, 242, 254, 0) 60%),
+        linear-gradient(180deg, #f8fafc 0%, #eaf0ff 100%) !important;
+    color: var(--g-text);
+}
+body.light-mode #bg-fx { opacity: 0; }
+
+/* 상단 HUD (라이트) */
+body.light-mode #top-hud-bar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(241, 245, 255, .90));
+    border-bottom: 1px solid rgba(43, 58, 120, .14);
+    box-shadow: 0 6px 20px rgba(30, 41, 59, .08);
+}
+body.light-mode .hud-brand {
+    color: #1c2547;
+    text-shadow: none;
+}
+body.light-mode #active-quiz-badge {
+    background: rgba(2, 132, 199, .10);
+    color: #0369a1 !important;
+    border: 1px solid rgba(2, 132, 199, .35) !important;
+}
+body.light-mode #hud-student-badge {
+    background: rgba(245, 158, 11, .14) !important;
+    border-color: rgba(217, 119, 6, .45) !important;
+    color: #92400e !important;
+}
+body.light-mode #top-gold-bar {
+    color: #b45309 !important;
+    background: linear-gradient(180deg, #fffbeb, #fef3c7) !important;
+    border: 1.5px solid #f59e0b !important;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, .16);
+    text-shadow: none;
+}
+body.light-mode #top-hud-bar .hud-btn,
+body.light-mode #top-hud-bar #top-ranking-btn,
+body.light-mode #top-hud-bar #top-dict-btn,
+body.light-mode #top-hud-bar #help-btn,
+body.light-mode #top-hud-bar #sound-btn,
+body.light-mode #top-hud-bar #theme-toggle-btn,
+body.light-mode #top-hud-bar #fullscreen-btn {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.light-mode #top-hud-bar .hud-btn:hover {
+    background: #fef9c3 !important;
+    border-color: #eab308 !important;
+}
+body.light-mode #top-hud-bar #top-ranking-btn {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+body.light-mode #version-badge {
+    color: #64748b !important;
+    background: rgba(255, 255, 255, .85) !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* 타이틀 화면 (라이트) */
+body.light-mode #title-screen {
+    background:
+        radial-gradient(900px 560px at 50% 0%, #dbeafe 0%, rgba(219, 234, 254, 0) 65%),
+        radial-gradient(700px 480px at 100% 100%, #e9d5ff 0%, rgba(233, 213, 255, 0) 60%),
+        linear-gradient(180deg, #f1f5ff, #e2e8f8) !important;
+}
+body.light-mode #title-box {
+    background: linear-gradient(180deg, #ffffff, #f5f8ff) !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 24px 60px rgba(30, 41, 59, .14) !important;
+    color: #1c2547;
+}
+body.light-mode #title-theme-btn {
+    background: #eef2ff;
+    color: #1e293b;
+    border-color: #c7d2fe;
+}
+body.light-mode #title-box h1 {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 60%, #b45309 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(180, 83, 9, .22));
+}
+body.light-mode .title-sub { color: #475569; }
+body.light-mode .title-sub strong { color: #b45309; }
+body.light-mode #quiz-select-box,
+body.light-mode #student-id-box {
+    background: #f8fafc !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #1e293b;
+}
+body.light-mode #quiz-select-box label,
+body.light-mode .student-id-header,
+body.light-mode #tutorial-box h2 { color: #1e293b !important; }
+body.light-mode #quiz-checkbox-list {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.light-mode .quiz-checkbox-item {
+    background: #f8fafc !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.light-mode .quiz-checkbox-item:has(input:checked) {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+    color: #0c4a6e !important;
+}
+body.light-mode .student-id-inputs { color: #1e293b; }
+body.light-mode .student-id-inputs input[type="number"],
+body.light-mode .student-id-inputs input[type="text"] {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+}
+body.light-mode .student-id-inputs input::placeholder { color: #94a3b8; }
+body.light-mode .qs-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+}
+body.light-mode .qs-txt b { color: #1e293b; }
+body.light-mode .qs-txt span { color: #475569; }
+body.light-mode .qs-txt em { color: #c2410c; }
+body.light-mode .warn-note {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #9f1239;
+}
+body.light-mode .warn-note b { color: #be123c; }
+body.light-mode .rules-more {
+    background: #ffffff;
+    border-color: #cbd5e1;
+}
+body.light-mode .rules-more > summary { color: #0284c7; }
+body.light-mode #tutorial-box li { color: #334155 !important; }
+body.light-mode #tutorial-box li strong { color: #b45309; }
+
+/* 메인 대시보드 카드 & 강화 무대 (라이트) */
+body.light-mode .dash-card,
+body.light-mode #sacrifice-panel,
+body.light-mode #prob-panel,
+body.light-mode #latest-log-ticker {
+    background: rgba(255, 255, 255, .92) !important;
+    border: 1.5px solid #d5dff5 !important;
+    box-shadow: 0 10px 26px rgba(30, 41, 59, .08) !important;
+    color: #1c2547 !important;
+}
+body.light-mode .card-title,
+body.light-mode .dash-card-header,
+body.light-mode .prob-title span { color: #1c2547 !important; }
+body.light-mode .card-help,
+body.light-mode .prob-title small,
+body.light-mode .prob-legend { color: #52628a !important; }
+body.light-mode .card-tag,
+body.light-mode .dash-mini-btn {
+    background: #eef2ff !important;
+    color: #3730a3 !important;
+    border: 1px solid #c7d2fe !important;
+}
+body.light-mode #stage-card {
+    background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%) !important;
+    border: 1.5px solid #c7d6f5 !important;
+    box-shadow: 0 14px 36px rgba(30, 41, 59, .10) !important;
+}
+body.light-mode #stage-sword-name {
+    color: #1c2547 !important;
+    text-shadow: none !important;
+}
+body.light-mode #stage-progress {
+    background: #e2e8f0 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.light-mode #stage-progress-txt {
+    color: #1e293b !important;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .85);
+}
+body.light-mode #log-container,
+body.light-mode .sacrifice-stat-box,
+body.light-mode #dispatch-box,
+body.light-mode .shop-item-card {
+    background: #f8fafc !important;
+    border: 1px solid #d5dff5 !important;
+    color: #1e293b !important;
+}
+body.light-mode .item-btn {
+    background: #f8fafc !important;
+    color: #1e293b !important;
+    border: 1.5px solid #cbd5e1 !important;
+}
+body.light-mode .item-btn.active {
+    background: #fef9c3 !important;
+    border-color: #eab308 !important;
+    color: #713f12 !important;
+}
+body.light-mode .dash-tabs-bar .tab-btn {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: #cbd5e1 !important;
+}
+body.light-mode .dash-tabs-bar .tab-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #1d4ed8 !important;
+}
+body.light-mode #teacher-gift-toast {
+    background: linear-gradient(135deg, #ffffff, #fffbeb);
+    border-color: #f59e0b;
+    color: #1e293b;
+    box-shadow: 0 14px 36px rgba(30, 41, 59, .22);
+}
+body.light-mode #teacher-gift-toast .gift-toast-title { color: #b45309; text-shadow: none; }
+body.light-mode #teacher-gift-toast .gift-toast-body { color: #1e293b; }
+body.light-mode #teacher-gift-toast .gift-toast-msg { color: #0369a1; }
+
+/* ---------- 19. v35.6 저사양 태블릿 스크롤·렌더링 최적화 ---------- */
+#bg-fx { display: none !important; animation: none !important; }
+.stage-floor { animation: none !important; }
+.title-sword { animation: none !important; filter: none !important; }
+#start-game-btn { animation: none !important; }
+body #enhance-btn::after { display: none !important; animation: none !important; }
+#stage-level-badge[data-tier="5"] { animation: none !important; }
+
+/* 블러 제거 대신 불투명도를 높여 동일한 다크/라이트 가독성 유지 */
+body #top-hud-bar {
+    background: linear-gradient(180deg, rgba(14, 20, 56, .98), rgba(8, 12, 36, .96)) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35) !important;
+}
+body.light-mode #top-hud-bar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(241, 245, 255, .96)) !important;
+    box-shadow: 0 4px 12px rgba(30, 41, 59, .08) !important;
+}
+.dash-card,
+#sacrifice-panel,
+#prob-panel {
+    background: rgba(20, 28, 68, 0.94) !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .30) !important;
+    contain: layout style;
+}
+body.light-mode .dash-card,
+body.light-mode #sacrifice-panel,
+body.light-mode #prob-panel {
+    background: rgba(255, 255, 255, 0.97) !important;
+    box-shadow: 0 6px 14px rgba(30, 41, 59, .08) !important;
+}
+#stage-title {
+    background: rgba(8, 12, 44, .88) !important;
+}
+body.light-mode #stage-title {
+    background: rgba(255, 255, 255, .92) !important;
+}
+body #tier-lock-overlay {
+    background: rgba(8, 12, 40, .96) !important;
+}
+#quiz-modal, #custom-alert-modal, #sacrifice-confirm-modal, #enhance-confirm-modal,
+#route-select-modal, #rescue-helper-modal, #rescue-coin-modal, #qr-modal,
+#help-modal, #dict-modal, #ranking-modal {
+    background: rgba(4, 7, 26, .86) !important;
 }

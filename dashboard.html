@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 교사용 실시간 현황판 v35.3 -->
+<!-- 검강화게임 교사용 실시간 현황판 v35.6 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -20,6 +20,30 @@
             --red: #ef4444;
             --purple: #a78bfa;
         }
+        body.light-mode {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #e2e8f0;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #475569;
+            --accent: #0284c7;
+            --green: #16a34a;
+            --amber: #d97706;
+            --red: #dc2626;
+        }
+        body.light-mode th { background: #f8fafc; color: #334155; }
+        body.light-mode td { border-bottom-color: #e2e8f0; }
+        body.light-mode .btn:hover { background: #cbd5e1; border-color: #94a3b8; }
+        body.light-mode .btn-gift { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+        body.light-mode .btn-gift:hover { background: #fde68a; }
+        body.light-mode .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+        body.light-mode .card-sword { color: #b45309; }
+        body.light-mode .card-metrics { background: #f8fafc; }
+        body.light-mode .route-tag { background: #e2e8f0; color: #334155; }
+        body.light-mode .gift-target-box { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
+        body.light-mode .modal-header h2 { color: #b45309; }
+        body.light-mode .dash-toast { background: #ffffff; color: #15803d; }
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -297,7 +321,7 @@
             position: fixed;
             inset: 0;
             background: rgba(2, 6, 23, 0.76);
-            backdrop-filter: blur(4px);
+            
             z-index: 2000;
             align-items: center;
             justify-content: center;
@@ -423,6 +447,7 @@
             </div>
             <div class="header-right">
                 <span id="clock-display">--:--:--</span>
+                <button class="btn" id="btn-dash-theme">☀️ 라이트모드</button>
                 <button class="btn btn-gift" id="btn-bulk-gift">🎁 반 전체 일괄 선물</button>
                 <button class="btn" onclick="window.open('index.html', '_blank')">🎮 게임 열기</button>
                 <button class="btn btn-danger" id="btn-clear-class">🗑️ 현재 필터 기록 초기화</button>
@@ -914,6 +939,21 @@
                 confirmBtn.disabled = false;
                 confirmBtn.innerText = '🎁 지금 지급하기';
             }
+        });
+
+        // 다크/라이트 모드 동기화 (게임과 동일한 키 사용)
+        const DASH_THEME_KEY = 'sword_ui_theme_v1';
+        function applyDashTheme(theme) {
+            const isLight = theme === 'light';
+            document.body.classList.toggle('light-mode', isLight);
+            const btn = document.getElementById('btn-dash-theme');
+            if (btn) btn.innerText = isLight ? '🌙 다크모드' : '☀️ 라이트모드';
+        }
+        applyDashTheme(localStorage.getItem(DASH_THEME_KEY) === 'light' ? 'light' : 'dark');
+        document.getElementById('btn-dash-theme').addEventListener('click', () => {
+            const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+            applyDashTheme(next);
+            try { localStorage.setItem(DASH_THEME_KEY, next); } catch (e) { /* 무시 */ }
         });
 
         // 1-second clock & elapsed time refresh

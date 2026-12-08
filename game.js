@@ -1,6 +1,6 @@
-/* 검강화게임 v35.3 - 핵심 게임 로직 */
+/* 검강화게임 v35.6 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v35.3';
+        const GAME_VERSION = 'v35.6';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -403,6 +403,41 @@
             soundEnabled = !soundEnabled;
             const btn = document.getElementById('sound-btn');
             if (btn) btn.innerHTML = soundEnabled ? '<span class="hud-ico">🔊</span><span class="hud-lbl">효과음</span>' : '<span class="hud-ico">🔇</span><span class="hud-lbl">음소거</span>';
+        }
+
+        /** --- 다크모드 / 라이트모드 전환 (v35.6) --- */
+        const THEME_STORAGE_KEY = 'sword_ui_theme_v1';
+        function applyTheme(theme) {
+            const isLight = theme === 'light';
+            document.documentElement.classList.toggle('light-mode', isLight);
+            document.body.classList.toggle('light-mode', isLight);
+            const hudBtn = document.getElementById('theme-toggle-btn');
+            if (hudBtn) {
+                hudBtn.innerHTML = isLight
+                    ? '<span class="hud-ico">🌙</span><span class="hud-lbl">다크</span>'
+                    : '<span class="hud-ico">☀️</span><span class="hud-lbl">라이트</span>';
+            }
+            const titleBtn = document.getElementById('title-theme-btn');
+            if (titleBtn) {
+                titleBtn.innerText = isLight ? '🌙 다크모드' : '☀️ 라이트모드';
+            }
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', isLight ? '#edf2ff' : '#0b1026');
+        }
+
+        function toggleTheme() {
+            const nextTheme = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+            applyTheme(nextTheme);
+            try { localStorage.setItem(THEME_STORAGE_KEY, nextTheme); } catch (e) { /* 무시 */ }
+        }
+
+        function initTheme() {
+            let saved = 'dark';
+            try {
+                const v = localStorage.getItem(THEME_STORAGE_KEY);
+                if (v === 'light' || v === 'dark') saved = v;
+            } catch (e) { /* 무시 */ }
+            applyTheme(saved);
         }
 
         function playTone(freq, type, startTime, duration, volume = 0.25, slideTo = null) {
@@ -4352,10 +4387,32 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             }
         }
 
+        let _lastIdleDrawTs = 0;
+        let _lastIdleStateKey = '';
+
         function gameLoop(timestamp) {
             if (!lastTime) lastTime = timestamp;
             const dt = timestamp - lastTime;
             lastTime = timestamp;
+
+            // 저사양 태블릿 최적화: 대기(IDLE) 상태에서는 상태 변경 시에만 즉시 갱신, 평소에는 250ms(4fps)로 절전 렌더링
+            const isCanvasActive = (
+                hammerState !== 'IDLE' ||
+                isFever ||
+                swingActive ||
+                swingShakeTime > 0 ||
+                swingSlashArcs.length > 0 ||
+                (typeof swingParticles !== 'undefined' && swingParticles.length > 0) ||
+                (typeof swingFloatTexts !== 'undefined' && swingFloatTexts.length > 0)
+            );
+            const idleStateKey = `${currentLevel}|${currentRoute}|${activeItems.success?1:0}${activeItems.fail?1:0}${activeItems.downgrade?1:0}${activeItems.protect?1:0}|${isFever?1:0}`;
+            if (!isCanvasActive && idleStateKey === _lastIdleStateKey && (timestamp - _lastIdleDrawTs) < 250) {
+                updateDispatchTick(dt);
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            _lastIdleStateKey = idleStateKey;
+            _lastIdleDrawTs = timestamp;
 
             if(canvas.width !== 450) { canvas.width = 450; canvas.height = 450; }
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -4894,7 +4951,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             });
         }
 
-        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.3) --- */
+        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.6) --- */
         const claimedTeacherGiftIds = new Set();
         let giftToastTimerId = null;
 
@@ -5633,7 +5690,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         window.onload = function() {
             const vBadge = document.getElementById('version-badge');
             if (vBadge) vBadge.innerText = GAME_VERSION;
-            loadSavedStudentProfile();
+            initTheme();
+        loadSavedStudentProfile();
         initQuizSelector();
             updateGoldUI();
             updateItemUI();
