@@ -2083,7 +2083,7 @@
         }
 
         /* =========================================================
-           v35.2 B안: 3단 대시보드형 UI 최적화 오버라이드
+           v35.3 B안: 3단 대시보드형 UI 최적화 오버라이드
            ========================================================= */
         body {
             padding-top: 64px;
@@ -2774,7 +2774,7 @@
 
 
 /* =====================================================================
-   v35.2  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
+   v35.3  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
    1.토큰 2.배경/버튼 3.HUD 4.타이틀 5.레이아웃 6.카드 7.무대 8.확률/강화버튼
    9.아이템/탭/상점 10.파견 11.모달 12.퀴즈 13.랭킹/도감 14.반응형
    ===================================================================== */
@@ -3336,7 +3336,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     #hud-student-badge { font-size: .74rem !important; padding: 3px 8px; }
 }
 
-/* ---------- 16. v35.2 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
+/* ---------- 16. v35.3 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
 #title-box.teacher-mode {
     max-width: 960px !important;
 }
@@ -3413,4 +3413,50 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     #title-box.teacher-mode #quiz-checkbox-list {
         max-height: 200px;
     }
+}
+
+/* ---------- 17. v35.3 교사 선물 수신 알림 토스트 ---------- */
+#teacher-gift-toast {
+    position: fixed;
+    top: 74px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-18px);
+    z-index: 6000;
+    min-width: 280px;
+    max-width: 92vw;
+    padding: 14px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(25, 36, 92, .97), rgba(14, 22, 62, .97));
+    border: 2px solid #ffd23f;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .55), 0 0 24px rgba(255, 210, 63, .35);
+    color: #fff;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .28s ease, transform .28s ease;
+    word-break: keep-all;
+}
+#teacher-gift-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+#teacher-gift-toast .gift-toast-title {
+    font-family: var(--g-font-display);
+    font-size: 1.25rem;
+    color: #ffd23f;
+    margin-bottom: 4px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+#teacher-gift-toast .gift-toast-body {
+    font-size: .96rem;
+    font-weight: 700;
+    color: #e8f4ff;
+    line-height: 1.45;
+}
+#teacher-gift-toast .gift-toast-msg {
+    margin-top: 6px;
+    font-size: .85rem;
+    color: #9ee6ff;
+    font-weight: 600;
 }

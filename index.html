@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v35.2 : Modern Game UI -->
+<!-- 검강화게임 v35.3 : Modern Game UI -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=35.2">
+    <link rel="stylesheet" href="style.css?v=35.3">
 </head>
 <body>
     <div id="bg-fx" aria-hidden="true"></div>
@@ -34,7 +34,8 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환"><span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span></button>
         </div>
     </nav>
-    <div id="version-badge">v35.2</div>
+    <div id="version-badge">v35.3</div>
+    <div id="teacher-gift-toast" aria-live="polite"></div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -731,13 +732,13 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=35.2"></script>
-    <script src="game.js?v=35.2"></script>
+    <script src="swords-data.js?v=35.3"></script>
+    <script src="game.js?v=35.3"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, doc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, updateDoc, arrayRemove, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAWmMqwv3felLODWbx7k2JG3-Nyu6xa0Rc",
@@ -802,7 +803,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.2';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.3';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1065,7 +1066,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.2');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.3');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);
@@ -1123,12 +1124,51 @@
                     lastAction: payload.lastAction || '활동 중',
                     lastActiveAt: Date.now(),
                     quizTitle: payload.quizTitle || '',
-                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.2')
+                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.3')
                 }, { merge: true });
             } catch (err) {
                 console.warn('실시간 현황 전송 실패:', err);
             }
         };
+
+        let unsubTeacherGifts = null;
+        let subscribedGiftDocId = null;
+
+        window.subscribeTeacherGifts = (docId, onGiftsCallback) => {
+            if (!docId || typeof onGiftsCallback !== 'function') return;
+            if (subscribedGiftDocId === docId && unsubTeacherGifts) return;
+            if (unsubTeacherGifts) {
+                unsubTeacherGifts();
+                unsubTeacherGifts = null;
+            }
+            subscribedGiftDocId = docId;
+            const docRef = doc(db, 'live_status', docId);
+            unsubTeacherGifts = onSnapshot(docRef, (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+                if (Array.isArray(data.pendingGifts) && data.pendingGifts.length > 0) {
+                    onGiftsCallback(data.pendingGifts);
+                }
+            }, (err) => {
+                console.warn('선물 수신 리스너 오류:', err);
+            });
+        };
+
+        window.ackTeacherGifts = async (docId, claimedGifts) => {
+            if (!docId || !Array.isArray(claimedGifts) || claimedGifts.length === 0) return;
+            try {
+                const docRef = doc(db, 'live_status', docId);
+                await updateDoc(docRef, {
+                    pendingGifts: arrayRemove(...claimedGifts)
+                });
+            } catch (err) {
+                console.warn('선물 수령 확인 처리 실패:', err);
+            }
+        };
+
+        if (typeof window.onFirebaseModuleReady === 'function') {
+            window.onFirebaseModuleReady();
+        }
 
         window.loadFirebaseRankings = async () => {
             const tbody = document.getElementById('ranking-table-body');

@@ -1,6 +1,6 @@
-/* 검강화게임 v35.2 - 핵심 게임 로직 */
+/* 검강화게임 v35.3 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v35.2';
+        const GAME_VERSION = 'v35.3';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -4829,6 +4829,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 localStorage.setItem(LIVE_PROFILE_STORAGE_KEY, JSON.stringify(liveStudentProfile));
             } catch (e) { /* 무시 */ }
             updateStudentHudBadge();
+            initTeacherGiftListener();
         }
 
         function updateStudentHudBadge() {
@@ -4893,6 +4894,89 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             });
         }
 
+        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.3) --- */
+        const claimedTeacherGiftIds = new Set();
+        let giftToastTimerId = null;
+
+        const TEACHER_GIFT_LABELS = {
+            gold: '💰 골드',
+            success: '⚡ 성공 확률 증가 물약',
+            fail: '🛡️ 실패 확률 감소 물약',
+            downgrade: '📉 파괴 완화권',
+            protect: '💎 장비 파괴 보호권'
+        };
+
+        function showTeacherGiftToast(title, body, extraMsg = '') {
+            const toast = document.getElementById('teacher-gift-toast');
+            if (!toast) return;
+            const msgHtml = extraMsg ? `<div class="gift-toast-msg">💬 "${extraMsg}"</div>` : '';
+            toast.innerHTML = `<div class="gift-toast-title">${title}</div><div class="gift-toast-body">${body}</div>${msgHtml}`;
+            toast.classList.add('show');
+            if (giftToastTimerId) clearTimeout(giftToastTimerId);
+            giftToastTimerId = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        function handleIncomingTeacherGifts(pendingGifts) {
+            if (!liveStudentProfile || !Array.isArray(pendingGifts) || pendingGifts.length === 0) return;
+
+            const unseen = [];
+            for (const g of pendingGifts) {
+                if (!g || !g.id || claimedTeacherGiftIds.has(g.id)) continue;
+                claimedTeacherGiftIds.add(g.id);
+                unseen.push(g);
+            }
+            if (unseen.length === 0) return;
+
+            const summaryParts = [];
+            let latestMsg = '';
+
+            unseen.forEach(g => {
+                const amt = Math.max(1, Number(g.amount) || 1);
+                if (g.itemType === 'gold') {
+                    addGold(amt);
+                    updateGoldUI();
+                    summaryParts.push(`💰 ${amt.toLocaleString()}G`);
+                    addLog(`🎁 [선생님 선물] ${amt.toLocaleString()}G를 받았습니다!${g.message ? ' (' + g.message + ')' : ''}`, 'c-s');
+                } else if (['success', 'fail', 'downgrade', 'protect'].includes(g.itemType)) {
+                    items[g.itemType] = (Number(items[g.itemType]) || 0) + amt;
+                    const label = TEACHER_GIFT_LABELS[g.itemType] || g.itemType;
+                    summaryParts.push(`${label} ×${amt}`);
+                    addLog(`🎁 [선생님 선물] ${label} ${amt}개를 받았습니다!${g.message ? ' (' + g.message + ')' : ''}`, 'c-s');
+                }
+                if (g.message) latestMsg = g.message;
+            });
+
+            if (typeof updateItemUI === 'function') updateItemUI();
+            if (typeof syncItemAvailability === 'function') syncItemAvailability();
+            if (typeof playSfx === 'function') playSfx('GREAT');
+
+            if (summaryParts.length > 0) {
+                showTeacherGiftToast(
+                    '🎁 선생님으로부터 선물이 도착했습니다!',
+                    summaryParts.join(' · '),
+                    latestMsg
+                );
+                triggerAutoSave(true);
+            }
+
+            if (typeof window.ackTeacherGifts === 'function') {
+                window.ackTeacherGifts(liveStudentProfile.docId, unseen);
+            }
+        }
+
+        function initTeacherGiftListener() {
+            if (!liveStudentProfile || !liveStudentProfile.docId) return;
+            if (typeof window.subscribeTeacherGifts === 'function') {
+                window.subscribeTeacherGifts(liveStudentProfile.docId, handleIncomingTeacherGifts);
+            }
+        }
+
+        window.onFirebaseModuleReady = function() {
+            initTeacherGiftListener();
+        };
+
         function reportLiveStatus(actionLabel = '활동 중', force = false) {
             if (!liveStudentProfile) return;
             pendingLiveAction = actionLabel;
@@ -4935,6 +5019,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             if (titleScreen) titleScreen.style.display = 'none';
 
             if (liveStudentProfile) {
+                initTeacherGiftListener();
                 reportLiveStatus('게임 시작', true);
             }
         }

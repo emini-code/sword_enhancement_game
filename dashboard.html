@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 교사용 실시간 현황판 v35.2 -->
+<!-- 검강화게임 교사용 실시간 현황판 v35.3 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -276,6 +276,142 @@
             color: var(--muted);
             font-size: 0.95rem;
         }
+        .btn-gift {
+            background: rgba(250, 204, 21, 0.16);
+            color: #fde047;
+            border: 1px solid rgba(250, 204, 21, 0.48);
+        }
+        .btn-gift:hover {
+            background: rgba(250, 204, 21, 0.28);
+            border-color: #fde047;
+        }
+        .btn-gift-sm {
+            padding: 4px 9px;
+            font-size: 0.78rem;
+            border-radius: 6px;
+        }
+
+        /* Gift Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.76);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 460px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #fde047;
+        }
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 1.3rem;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+        .modal-close:hover { color: #fff; }
+        .gift-target-box {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .form-group select,
+        .form-group input[type="number"],
+        .form-group input[type="text"] {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+        .quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .chip-btn {
+            background: var(--surface-2);
+            color: #cbd5e1;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .chip-btn:hover { background: #334155; color: #fff; }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .modal-actions .btn { flex: 1; padding: 10px; font-size: 0.95rem; }
+        .dash-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0f172a;
+            border: 1.5px solid #22c55e;
+            color: #86efac;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s, transform .25s;
+            z-index: 3000;
+        }
+        .dash-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body>
@@ -287,6 +423,7 @@
             </div>
             <div class="header-right">
                 <span id="clock-display">--:--:--</span>
+                <button class="btn btn-gift" id="btn-bulk-gift">🎁 반 전체 일괄 선물</button>
                 <button class="btn" onclick="window.open('index.html', '_blank')">🎮 게임 열기</button>
                 <button class="btn btn-danger" id="btn-clear-class">🗑️ 현재 필터 기록 초기화</button>
             </div>
@@ -369,10 +506,11 @@
                         <th>정답률</th>
                         <th>최근 행동</th>
                         <th>마지막 활동</th>
+                        <th>선물</th>
                     </tr>
                 </thead>
                 <tbody id="dashboard-tbody">
-                    <tr><td colspan="9" class="empty-state">실시간 데이터를 불러오는 중...</td></tr>
+                    <tr><td colspan="10" class="empty-state">실시간 데이터를 불러오는 중...</td></tr>
                 </tbody>
             </table>
         </main>
@@ -380,9 +518,49 @@
         <main id="view-cards-wrap" class="card-grid" style="display:none;"></main>
     </div>
 
+    <!-- 선물 지급 모달 -->
+    <div id="gift-modal" class="modal-overlay" onclick="if(event.target === this) closeGiftModal()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>🎁 학생에게 선물 보내기</h2>
+                <button class="modal-close" type="button" onclick="closeGiftModal()">✕</button>
+            </div>
+            <div id="gift-target-label" class="gift-target-box">대상 선택 중...</div>
+            <div class="form-group">
+                <label for="gift-item-type">지급할 선물 종류</label>
+                <select id="gift-item-type">
+                    <option value="gold">💰 골드 (G)</option>
+                    <option value="success">⚡ 성공 확률 증가 물약 (+10%)</option>
+                    <option value="fail">🛡️ 실패 확률 감소 물약 (-10%)</option>
+                    <option value="downgrade">📉 파괴 완화권 (-10강)</option>
+                    <option value="protect">💎 장비 파괴 보호권 (≤35강)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="gift-amount">수량 / 금액</label>
+                <input type="number" id="gift-amount" min="1" value="1000">
+                <div id="gift-amount-chips" class="quick-chips"></div>
+            </div>
+            <div class="form-group">
+                <label for="gift-message">응원 메시지 (선택)</label>
+                <input type="text" id="gift-message" maxlength="40" placeholder="예: 열심히 참여해서 주는 보너스!">
+                <div class="quick-chips">
+                    <button type="button" class="chip-btn" onclick="setGiftMsg('수업 참여 보너스!')">수업 참여 보너스!</button>
+                    <button type="button" class="chip-btn" onclick="setGiftMsg('퀴즈 우수상!')">퀴즈 우수상!</button>
+                    <button type="button" class="chip-btn" onclick="setGiftMsg('화이팅!')">화이팅!</button>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn" onclick="closeGiftModal()">취소</button>
+                <button type="button" class="btn btn-gift" id="btn-confirm-gift">🎁 지금 지급하기</button>
+            </div>
+        </div>
+    </div>
+    <div id="dash-toast" class="dash-toast"></div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, deleteDoc, doc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAWmMqwv3felLODWbx7k2JG3-Nyu6xa0Rc",
@@ -508,7 +686,7 @@
             const cardsWrap = document.getElementById('view-cards-wrap');
 
             if (total === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" class="empty-state">현재 조건에 해당하는 접속 학생이 없습니다.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="empty-state">현재 조건에 해당하는 접속 학생이 없습니다.</td></tr>';
                 cardsWrap.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">현재 조건에 해당하는 접속 학생이 없습니다.</div>';
                 return;
             }
@@ -530,6 +708,7 @@
                     <td class="${getAccClass(s.quizAccuracy)}">${accText}</td>
                     <td style="color:#cbd5e1;">${s.lastAction || '-'}</td>
                     <td style="color:var(--muted);">${formatElapsed(st.diffSec)}</td>
+                    <td><button type="button" class="btn btn-gift btn-gift-sm" data-gift-doc="${s._docId}">🎁 선물</button></td>
                 </tr>`;
             }).join('');
 
@@ -549,9 +728,9 @@
                         <div>푼 문제<strong>${s.problemsSolved ?? 0}</strong></div>
                         <div>정답률<strong class="${getAccClass(s.quizAccuracy)}">${accText}</strong></div>
                     </div>
-                    <div class="card-footer">
-                        <span>강화 ${s.enhanceCount ?? 0}회 · ${s.lastAction || '-'}</span>
-                        <span>${formatElapsed(st.diffSec)}</span>
+                    <div class="card-footer" style="align-items:center;">
+                        <span>강화 ${s.enhanceCount ?? 0}회 · ${formatElapsed(st.diffSec)}</span>
+                        <button type="button" class="btn btn-gift btn-gift-sm" data-gift-doc="${s._docId}">🎁 선물</button>
                     </div>
                 </div>`;
             }).join('');
@@ -569,7 +748,7 @@
             document.getElementById('conn-badge').innerHTML = '⚠️ 연결 오류 (Firestore 규칙 확인)';
             document.getElementById('conn-badge').style.color = '#f87171';
             document.getElementById('dashboard-tbody').innerHTML =
-                '<tr><td colspan="9" class="empty-state" style="color:#f87171;">데이터를 불러오지 못했습니다. Firestore 보안 규칙에서 <strong>live_status</strong> 컬렉션 읽기/쓰기가 허용되어 있는지 확인해 주세요.</td></tr>';
+                '<tr><td colspan="10" class="empty-state" style="color:#f87171;">데이터를 불러오지 못했습니다. Firestore 보안 규칙에서 <strong>live_status</strong> 컬렉션 읽기/쓰기가 허용되어 있는지 확인해 주세요.</td></tr>';
         });
 
         // Event bindings
@@ -607,6 +786,133 @@
             } catch (err) {
                 console.error(err);
                 alert('초기화 중 오류가 발생했습니다. Firestore 삭제 권한을 확인해 주세요.');
+            }
+        });
+
+        // --- 선물 지급 모달 로직 (개별 지급 & 반 전체 일괄 지급) ---
+        let giftTargets = [];
+        let dashToastTimer = null;
+
+        const GIFT_LABELS = {
+            gold: '💰 골드',
+            success: '⚡ 성공 확률 증가 물약',
+            fail: '🛡️ 실패 확률 감소 물약',
+            downgrade: '📉 파괴 완화권',
+            protect: '💎 장비 파괴 보호권'
+        };
+
+        function showDashToast(text) {
+            const el = document.getElementById('dash-toast');
+            if (!el) return;
+            el.innerText = text;
+            el.classList.add('show');
+            if (dashToastTimer) clearTimeout(dashToastTimer);
+            dashToastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+        }
+
+        function updateGiftAmountChips() {
+            const type = document.getElementById('gift-item-type').value;
+            const amountEl = document.getElementById('gift-amount');
+            const chipsEl = document.getElementById('gift-amount-chips');
+            if (type === 'gold') {
+                amountEl.value = 1000;
+                chipsEl.innerHTML = [500, 1000, 3000, 5000]
+                    .map(v => `<button type="button" class="chip-btn" onclick="document.getElementById('gift-amount').value=${v}">+${v.toLocaleString()}G</button>`)
+                    .join('');
+            } else {
+                amountEl.value = 1;
+                chipsEl.innerHTML = [1, 2, 3, 5]
+                    .map(v => `<button type="button" class="chip-btn" onclick="document.getElementById('gift-amount').value=${v}">${v}개</button>`)
+                    .join('');
+            }
+        }
+
+        function openGiftModal(targets, labelText) {
+            giftTargets = targets;
+            document.getElementById('gift-target-label').innerText = labelText;
+            document.getElementById('gift-message').value = '';
+            updateGiftAmountChips();
+            document.getElementById('gift-modal').classList.add('open');
+        }
+
+        window.closeGiftModal = () => {
+            document.getElementById('gift-modal').classList.remove('open');
+            giftTargets = [];
+        };
+
+        window.setGiftMsg = (msg) => {
+            document.getElementById('gift-message').value = msg;
+        };
+
+        document.getElementById('gift-item-type').addEventListener('change', updateGiftAmountChips);
+
+        // 개별 선물 버튼 클릭 (표 보기 & 카드 보기 공용 위임)
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-gift-doc]');
+            if (!btn) return;
+            const docId = btn.getAttribute('data-gift-doc');
+            const st = allStudents.find(s => s._docId === docId);
+            if (!st) return;
+            const namePart = st.name ? ` ${st.name}` : '';
+            openGiftModal([st], `👤 개별 지급 대상: ${st.studentId || docId}${namePart}`);
+        });
+
+        // 반 전체 일괄 선물 버튼 클릭
+        document.getElementById('btn-bulk-gift').addEventListener('click', () => {
+            const targets = getFilteredSortedList();
+            if (targets.length === 0) {
+                alert('현재 화면에 표시된 학생이 없습니다.');
+                return;
+            }
+            const gVal = document.getElementById('filter-grade').value;
+            const cVal = document.getElementById('filter-class').value;
+            const scope = (gVal === 'ALL' && cVal === 'ALL')
+                ? '전체 참여 학생'
+                : `${gVal === 'ALL' ? '전체' : gVal + '학년'} ${cVal === 'ALL' ? '전체 반' : cVal + '반'}`;
+            openGiftModal(targets, `👥 일괄 지급 대상: ${scope} (${targets.length}명)`);
+        });
+
+        // 선물 전송 실행
+        document.getElementById('btn-confirm-gift').addEventListener('click', async () => {
+            if (giftTargets.length === 0) return;
+            const itemType = document.getElementById('gift-item-type').value;
+            const amount = parseInt(document.getElementById('gift-amount').value, 10);
+            const message = document.getElementById('gift-message').value.trim();
+
+            if (!Number.isFinite(amount) || amount < 1) {
+                alert('1 이상의 수량(금액)을 입력해 주세요.');
+                return;
+            }
+
+            const confirmBtn = document.getElementById('btn-confirm-gift');
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = '전송 중...';
+
+            const now = Date.now();
+            const rand = Math.random().toString(36).slice(2, 7);
+            const giftPayload = {
+                id: `gift_${now}_${rand}`,
+                itemType,
+                amount,
+                message,
+                sentAt: now
+            };
+
+            try {
+                await Promise.all(giftTargets.map(st =>
+                    setDoc(doc(db, 'live_status', st._docId), {
+                        pendingGifts: arrayUnion(giftPayload)
+                    }, { merge: true })
+                ));
+                const unitText = itemType === 'gold' ? `${amount.toLocaleString()}G` : `${GIFT_LABELS[itemType]} ${amount}개`;
+                showDashToast(`✅ ${giftTargets.length}명에게 [${unitText}] 선물을 보냈습니다!`);
+                window.closeGiftModal();
+            } catch (err) {
+                console.error(err);
+                alert('선물 전송에 실패했습니다. 네트워크 또는 Firestore 권한을 확인해 주세요.');
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerText = '🎁 지금 지급하기';
             }
         });
 
