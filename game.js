@@ -1,6 +1,6 @@
-/* 검강화게임 v35.6 - 핵심 게임 로직 */
+/* 검강화게임 v35.9 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v35.6';
+        const GAME_VERSION = 'v35.9';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -405,7 +405,7 @@
             if (btn) btn.innerHTML = soundEnabled ? '<span class="hud-ico">🔊</span><span class="hud-lbl">효과음</span>' : '<span class="hud-ico">🔇</span><span class="hud-lbl">음소거</span>';
         }
 
-        /** --- 다크모드 / 라이트모드 전환 (v35.6) --- */
+        /** --- 다크모드 / 라이트모드 전환 (v35.9) --- */
         const THEME_STORAGE_KEY = 'sword_ui_theme_v1';
         function applyTheme(theme) {
             const isLight = theme === 'light';
@@ -610,6 +610,8 @@
         let pendingUnlockTier = null;
         let pendingRequiredUnit = null;
         let isRescueQuiz = false;
+        let isReviewQuiz = false;
+        let wrongQuizList = []; // 오답 노트 저장 (최대 30문제)
         let rescueQuizResolved = false;
         let rescueQuizSubmitted = false;
         let rescueQuizTimerId = null;
@@ -723,6 +725,8 @@
         let wrongRevealTimerId = null;
         let activeBuffs = { success: 0, fail_reduce: 0 };
         let maintainStreak = 0;
+        let failStreak = 0;
+        let freeEnhanceCount = 0;
         let isFever = false;
         let feverTime = 0;
         let feverCooldown = 0;
@@ -832,6 +836,8 @@
                 quizTotalAnswered,
                 quizTotalCorrect,
                 maintainStreak,
+                failStreak,
+                freeEnhanceCount,
                 playerStats,
                 totalGoldEarned: playerStats.totalGoldEarned
             };
@@ -876,6 +882,8 @@
             quizTotalAnswered = Number(state.quizTotalAnswered) || 0;
             quizTotalCorrect = Number(state.quizTotalCorrect) || 0;
             maintainStreak = Number(state.maintainStreak) || 0;
+            failStreak = Number(state.failStreak) || 0;
+            freeEnhanceCount = Number(state.freeEnhanceCount) || 0;
             if (state.playerStats && typeof state.playerStats === 'object') {
                 playerStats = { ...playerStats, ...state.playerStats };
             }
@@ -1502,11 +1510,52 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             return ansKey;
         }
 
+        function updateWrongNoteUI() {
+            const btn = document.getElementById('btn-review-wrong');
+            const cntEl = document.getElementById('wrong-note-count');
+            if (!btn || !cntEl) return;
+            cntEl.innerText = wrongQuizList.length;
+            btn.style.display = wrongQuizList.length > 0 ? 'block' : 'none';
+        }
+
+        function recordWrongQuiz(qObj) {
+            if (!qObj || !qObj.q) return;
+            if (wrongQuizList.some(item => item.q === qObj.q)) return;
+            wrongQuizList.push({ ...qObj });
+            if (wrongQuizList.length > 30) wrongQuizList.shift();
+            updateWrongNoteUI();
+        }
+
+        function openReviewQuiz() {
+            if (isInitialRequiredLocked()) return;
+            if (wrongQuizList.length === 0) {
+                alert('복습할 오답 문제가 없습니다!');
+                return;
+            }
+            stopRescueQuizTimer();
+            isRequiredQuiz = false;
+            isRescueQuiz = false;
+            isReviewQuiz = true;
+            pendingUnlockTier = null;
+            const titleEl = document.getElementById('quiz-title');
+            titleEl.innerText = '📓 오답 노트 복습 (보너스!)';
+            titleEl.style.borderColor = '#ea580c';
+            titleEl.style.color = '#ea580c';
+            const abandonBtn = document.querySelector('#quiz-abandon-btn button');
+            if (abandonBtn) abandonBtn.innerText = '복습 그만하기';
+            document.getElementById('quiz-info-msg').style.display = 'none';
+            document.getElementById('quiz-streak').style.display = 'none';
+            updateStreakGaugeUI(false);
+            document.getElementById('quiz-modal').style.display = 'flex';
+            startRandomQuiz();
+        }
+
         function openQuiz() {
             if (isInitialRequiredLocked()) return;
             stopRescueQuizTimer();
             isRequiredQuiz = false;
             isRescueQuiz = false;
+            isReviewQuiz = false;
             pendingUnlockTier = null;
             const titleEl = document.getElementById('quiz-title');
             titleEl.innerText = '퀴즈로 돈벌기';
@@ -1570,6 +1619,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             }
             isRequiredQuiz = false;
             isRescueQuiz = false;
+            isReviewQuiz = false;
             rescueQuizSubmitted = false;
             pendingUnlockTier = null;
             pendingRequiredUnit = null;
@@ -1583,6 +1633,45 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
         }
 
         function startRandomQuiz() {
+            if (isReviewQuiz) {
+                if (wrongQuizList.length === 0) {
+                    closeQuiz();
+                    return;
+                }
+                const picked = wrongQuizList[Math.floor(Math.random() * wrongQuizList.length)];
+                currentQuiz = picked;
+                quizAttempts = 0;
+                clearWrongRevealTimer();
+                unlockQuizInputs();
+                document.getElementById('quiz-play').style.display = 'block';
+                document.getElementById('quiz-question').innerText = `[오답 복습] ${currentQuiz.q}`;
+                document.getElementById('quiz-result-message').innerText = '';
+                document.getElementById('quiz-success-actions').style.display = 'none';
+                document.getElementById('quiz-abandon-btn').style.display = 'block';
+                updateStreakGaugeUI(false);
+                if (currentQuiz.c1) {
+                    document.getElementById('quiz-input-area').style.display = 'none';
+                    const choicesDiv = document.getElementById('quiz-choices');
+                    choicesDiv.style.display = 'block';
+                    choicesDiv.innerHTML = '';
+                    [1, 2, 3, 4].forEach(num => {
+                        const text = currentQuiz[`c${num}`];
+                        if (text) {
+                            const btn = document.createElement('button');
+                            btn.innerText = `${num}. ${text}`;
+                            btn.onclick = () => submitMultipleChoice(String(num));
+                            choicesDiv.appendChild(btn);
+                        }
+                    });
+                } else {
+                    document.getElementById('quiz-choices').style.display = 'none';
+                    document.getElementById('quiz-input-area').style.display = 'block';
+                    const inp = document.getElementById('quiz-answer-input');
+                    inp.value = '';
+                    inp.focus();
+                }
+                return;
+            }
             let allQs = [];
             let requiredQs = [];
             
@@ -1813,10 +1902,18 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     quizTotalCorrect++;
                     accInfo = getQuizAccuracyInfo();
                 }
-                let reward = 250;
+                let reward = isReviewQuiz ? 400 : 250;
                 let mult = Math.max(1, sacrificedLevel / 10);
-                const accMult = (!isRequiredQuiz && accInfo.isApplied) ? accInfo.mult : 1.0;
-                reward = Math.round(reward * mult * accMult * 10) / 10;
+                const accMult = (!isRequiredQuiz && !isReviewQuiz && accInfo.isApplied) ? accInfo.mult : 1.0;
+                const eventMult = isDoubleGoldEventActive() ? 2 : 1;
+                reward = Math.round(reward * mult * accMult * eventMult * 10) / 10;
+                if (isReviewQuiz && currentQuiz) {
+                    wrongQuizList = wrongQuizList.filter(item => item.q !== currentQuiz.q);
+                    items.success = (Number(items.success) || 0) + 1;
+                    updateItemUI();
+                    updateWrongNoteUI();
+                    addLog(`📓 [오답 복습 완료!] +${reward.toFixed(1)}G & ⚡ 성공 확률 증가 물약 1개 획득!`, 'c-s');
+                }
                 const isInitialRequired = isRequiredQuiz && pendingUnlockTier && pendingUnlockTier.cap === 0;
                 
                 if (!isInitialRequired) {
@@ -1970,6 +2067,9 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     successActions.innerHTML = `<button id="btn-wrong-confirm" class="quiz-btn" disabled style="background:#95a5a6; color:white; margin:0; flex:1; cursor:not-allowed;">⏳ 잠시 대기 중... (${remainSec}초)</button>`;
                     successActions.style.display = 'flex';
 
+                    if (!isRequiredQuiz && !isRescueQuiz && !isReviewQuiz && currentQuiz) {
+                        recordWrongQuiz(currentQuiz);
+                    }
                     reportLiveStatus('퀴즈 오답', false);
                     clearWrongRevealTimer();
                     wrongRevealTimerId = setInterval(() => {
@@ -2594,6 +2694,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             if (!btnEnhance) return;
             if (isFever) {
                 btnEnhance.innerHTML = '<span class="eb-main">🌈 피버 광클 강화!</span><span class="eb-cost free">무료</span>';
+            } else if (freeEnhanceCount > 0) {
+                btnEnhance.innerHTML = '<span class="eb-main">🎁 무료 강화!</span><span class="eb-cost free">무료</span>';
             } else {
                 const cost = getEnhanceCost(currentLevel);
                 btnEnhance.innerHTML = `<span class="eb-main">✨ 강화하기!</span><span class="eb-cost">-${cost}G</span>`;
@@ -2620,7 +2722,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             if (isFever && feverCooldown > 0) return;
 
             if (!isFever) {
-                const enhanceCost = getEnhanceCost(currentLevel);
+                const isFreeEnhance = freeEnhanceCount > 0;
+                const enhanceCost = isFreeEnhance ? 0 : getEnhanceCost(currentLevel);
                 if (gold < enhanceCost) {
                     addLog(`강화에 필요한 골드가 부족합니다! (${enhanceCost}G 필요)`, "c-d");
                     return;
@@ -2632,14 +2735,21 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                         : (activeItems.downgrade && currentLevel >= 15
                             ? '<span style="color:#e67e22;">• 파괴 완화권 적용 중 (파괴 시 -10단계)</span>'
                             : '<span style="color:#c0392b;">• 파괴 방지 아이템 미적용!</span>');
+                    const costLabel = isFreeEnhance ? '무료 (3연패 보너스)' : `${enhanceCost}G`;
                     document.getElementById('enhance-confirm-message').innerHTML =
                         `정말 <span style="color:#2980b9;">Lv.${currentLevel} ${getSwordName(currentLevel)}</span>을(를)<br>강화하시겠습니까?<br><br>` +
-                        `<span style="font-size:1.02rem; color:#2c3e50;">• 소모 골드: <strong>${enhanceCost}G</strong> / 파괴 확률: <strong style="color:#c0392b;">${p.destroy.toFixed(1)}%</strong></span><br>` +
+                        `<span style="font-size:1.02rem; color:#2c3e50;">• 소모 골드: <strong>${costLabel}</strong> / 파괴 확률: <strong style="color:#c0392b;">${p.destroy.toFixed(1)}%</strong></span><br>` +
                         `<span style="font-size:1.02rem;">${protectStatus}</span>`;
                     document.getElementById('enhance-confirm-modal').style.display = 'flex';
                     return;
                 }
-                gold -= enhanceCost;
+                if (isFreeEnhance) {
+                    freeEnhanceCount--;
+                    addLog("🎁 3연속 실패 보너스(무료 강화)를 사용했습니다!", "c-info");
+                    updateEnhanceBtnUI();
+                } else {
+                    gold -= enhanceCost;
+                }
             }
             updateGoldUI();
 
@@ -3464,8 +3574,8 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             if (!isFever) {
                 if (hitEffectResult === 'MAINTAIN') {
                     maintainStreak++;
-                    addLog(`연속 유지: ${maintainStreak}/5`, 'c-m');
-                    if (maintainStreak >= 5) {
+                    addLog(`연속 유지: ${maintainStreak}/3`, 'c-m');
+                    if (maintainStreak >= 3) {
                         isFever = true;
                         feverTime = 3000;
                         maintainStreak = 0;
@@ -3476,6 +3586,19 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     }
                 } else {
                     maintainStreak = 0;
+                }
+
+                if (hitEffectResult === 'FAIL') {
+                    failStreak++;
+                    if (failStreak >= 3) {
+                        failStreak = 0;
+                        freeEnhanceCount++;
+                        addLog("🎁 3연속 실패 보너스! 다음 강화 1회가 무료로 적용됩니다!", "c-s");
+                    } else {
+                        addLog(`연속 실패: ${failStreak}/3`, 'c-f');
+                    }
+                } else {
+                    failStreak = 0;
                 }
             }
             
@@ -4951,7 +5074,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             });
         }
 
-        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.6) --- */
+        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.9) --- */
         const claimedTeacherGiftIds = new Set();
         let giftToastTimerId = null;
 
@@ -5030,8 +5153,150 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             }
         }
 
+        /** --- 교사 실시간 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 (v35.9) --- */
+        let activeDoubleGoldEndsAt = 0;
+        let lastSeenNoticeId = null;
+        let lastClaimedEventId = null;
+        let lastClaimedMissionId = null;
+        let classroomNoticeTimerId = null;
+
+        function isDoubleGoldEventActive() {
+            return activeDoubleGoldEndsAt > Date.now();
+        }
+
+        function dismissClassroomNotice() {
+            const el = document.getElementById('classroom-notice-banner');
+            if (el) el.classList.remove('show');
+        }
+
+        function showClassroomNotice(text) {
+            const banner = document.getElementById('classroom-notice-banner');
+            const textEl = document.getElementById('classroom-notice-text');
+            if (!banner || !textEl) return;
+            textEl.innerText = `📢 ${text}`;
+            banner.classList.add('show');
+            if (typeof playSfx === 'function') playSfx('SUCCESS');
+            if (classroomNoticeTimerId) clearTimeout(classroomNoticeTimerId);
+            classroomNoticeTimerId = setTimeout(dismissClassroomNotice, 10000);
+        }
+
+        function updateClassroomLiveStrip() {
+            const strip = document.getElementById('classroom-live-strip');
+            const eventPill = document.getElementById('class-event-pill');
+            const missionBar = document.getElementById('class-mission-bar');
+            if (!strip || !eventPill || !missionBar) return;
+
+            const remMs = activeDoubleGoldEndsAt - Date.now();
+            if (remMs > 0) {
+                const sec = Math.ceil(remMs / 1000);
+                eventPill.innerText = `⚡ 돌발 이벤트: 퀴즈 골드 2배! (${sec}초)`;
+                eventPill.style.display = 'inline-flex';
+            } else {
+                eventPill.style.display = 'none';
+            }
+
+            const showStrip = (eventPill.style.display !== 'none') || (missionBar.style.display !== 'none');
+            strip.style.display = showStrip ? 'flex' : 'none';
+        }
+
+        setInterval(updateClassroomLiveStrip, 1000);
+
+        function handleClassroomControlUpdate(ctrl) {
+            const pauseOverlay = document.getElementById('classroom-pause-overlay');
+            const pauseMsg = document.getElementById('pause-overlay-msg');
+            const missionBar = document.getElementById('class-mission-bar');
+            const missionTitle = document.getElementById('class-mission-title');
+            const missionFill = document.getElementById('class-mission-fill');
+            const missionProg = document.getElementById('class-mission-progress');
+
+            if (!ctrl) {
+                if (pauseOverlay) pauseOverlay.classList.remove('active');
+                if (missionBar) missionBar.style.display = 'none';
+                activeDoubleGoldEndsAt = 0;
+                updateClassroomLiveStrip();
+                return;
+            }
+
+            // 1. 화면 일시정지 (집중 모드)
+            if (pauseOverlay) {
+                if (ctrl.paused) {
+                    if (pauseMsg) pauseMsg.innerText = ctrl.pauseMessage || '선생님을 봐주세요.';
+                    pauseOverlay.classList.add('active');
+                } else {
+                    pauseOverlay.classList.remove('active');
+                }
+            }
+
+            // 2. 실시간 공지 배너
+            if (ctrl.notice && ctrl.notice.id && ctrl.notice.id !== lastSeenNoticeId) {
+                lastSeenNoticeId = ctrl.notice.id;
+                if (Date.now() - (ctrl.notice.sentAt || 0) < 60000) {
+                    showClassroomNotice(ctrl.notice.text || '');
+                }
+            }
+
+            // 3. 교사 발동 돌발 이벤트
+            if (ctrl.event && ctrl.event.id && (ctrl.event.endsAt || 0) > Date.now()) {
+                const rem = ctrl.event.endsAt - Date.now();
+                if (ctrl.event.type === 'DOUBLE_GOLD') {
+                    activeDoubleGoldEndsAt = ctrl.event.endsAt;
+                    if (ctrl.event.id !== lastClaimedEventId) {
+                        lastClaimedEventId = ctrl.event.id;
+                        showTeacherGiftToast('⚡ 돌발 이벤트 시작!', '1분간 퀴즈 정답 골드 2배!', '지금 바로 퀴즈를 풀어보세요!');
+                        addLog('⚡ [돌발 이벤트] 선생님이 1분간 퀴즈 골드 2배 이벤트를 발동했습니다!', 'c-s');
+                    }
+                } else if (ctrl.event.type === 'FEVER' && ctrl.event.id !== lastClaimedEventId) {
+                    lastClaimedEventId = ctrl.event.id;
+                    isFever = true;
+                    feverTime = Math.max(feverTime || 0, Math.min(rem, 30000));
+                    feverCooldown = 0;
+                    updateEnhanceBtnText();
+                    updateProbUI();
+                    showTeacherGiftToast('🌈 돌발 피버 타임!', '30초간 골드 소모 없이 광클 강화!', '지금 바로 강화 버튼을 눌러보세요!');
+                    addLog('🌈 [돌발 이벤트] 선생님이 30초간 피버 타임을 발동했습니다!', 'c-s');
+                }
+            } else {
+                activeDoubleGoldEndsAt = 0;
+            }
+
+            // 4. 학급 공동 미션
+            if (ctrl.mission && ctrl.mission.active && missionBar) {
+                const target = Math.max(1, Number(ctrl.mission.target) || 100);
+                const cur = Math.max(0, Number(ctrl.mission.current) || 0);
+                const pct = Math.min(100, Math.round((cur / target) * 100));
+                missionBar.style.display = 'flex';
+                if (missionTitle) missionTitle.innerText = `🎯 ${ctrl.mission.title || '학급 공동 미션'}`;
+                if (missionFill) missionFill.style.width = `${pct}%`;
+                if (missionProg) missionProg.innerText = `${cur} / ${target} (${pct}%)`;
+
+                if (ctrl.mission.completed && ctrl.mission.id && ctrl.mission.id !== lastClaimedMissionId) {
+                    lastClaimedMissionId = ctrl.mission.id;
+                    const rType = ctrl.mission.rewardType || 'protect';
+                    const rAmt = Math.max(1, Number(ctrl.mission.rewardAmount) || 1);
+                    if (rType === 'gold') {
+                        addGold(rAmt);
+                        updateGoldUI();
+                    } else if (['success', 'fail', 'downgrade', 'protect'].includes(rType)) {
+                        items[rType] = (Number(items[rType]) || 0) + rAmt;
+                        updateItemUI();
+                    }
+                    const rLabel = rType === 'gold' ? `💰 ${rAmt.toLocaleString()}G` : `${TEACHER_GIFT_LABELS[rType] || rType} ×${rAmt}`;
+                    showTeacherGiftToast('🎉 학급 공동 미션 달성!', `보상 지급: ${rLabel}`, '우리 반 모두가 함께 해냈습니다!');
+                    addLog(`🎉 [학급 공동 미션 달성!] 보상(${rLabel})이 지급되었습니다!`, 'c-s');
+                    triggerAutoSave(true);
+                }
+            } else if (missionBar) {
+                missionBar.style.display = 'none';
+            }
+
+            updateClassroomLiveStrip();
+        }
+
         window.onFirebaseModuleReady = function() {
             initTeacherGiftListener();
+            if (typeof window.subscribeClassroomControl === 'function') {
+                window.subscribeClassroomControl(handleClassroomControlUpdate);
+            }
         };
 
         function reportLiveStatus(actionLabel = '활동 중', force = false) {

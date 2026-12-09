@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v35.6 : Modern Game UI -->
+<!-- 검강화게임 v35.9 : Modern Game UI -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=35.6">
+    <link rel="stylesheet" href="style.css?v=35.9">
 </head>
 <body>
     <div id="bg-fx" aria-hidden="true"></div>
@@ -35,8 +35,28 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환"><span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span></button>
         </div>
     </nav>
-    <div id="version-badge">v35.6</div>
+    <div id="version-badge">v35.9</div>
     <div id="teacher-gift-toast" aria-live="polite"></div>
+    <div id="classroom-notice-banner" aria-live="polite">
+        <span id="classroom-notice-text"></span>
+        <button type="button" onclick="dismissClassroomNotice()" aria-label="공지 닫기">✕</button>
+    </div>
+    <div id="classroom-pause-overlay" role="dialog" aria-modal="true">
+        <div class="pause-card">
+            <div class="pause-ico">⏸️</div>
+            <h2 id="pause-overlay-title">잠시 멈춤!</h2>
+            <p id="pause-overlay-msg">선생님을 봐주세요.</p>
+            <div class="pause-sub">선생님이 일시정지를 해제하면 바로 이어서 진행됩니다.</div>
+        </div>
+    </div>
+    <div id="classroom-live-strip" style="display:none;">
+        <div id="class-event-pill" style="display:none;"></div>
+        <div id="class-mission-bar" style="display:none;">
+            <span id="class-mission-title">🎯 학급 공동 미션</span>
+            <div class="mission-track"><div id="class-mission-fill"></div></div>
+            <span id="class-mission-progress">0 / 100</span>
+        </div>
+    </div>
 
     <!-- Title Screen -->
     <div id="title-screen">
@@ -104,7 +124,7 @@
                     <li><strong>상점 &amp; 검 상점:</strong> 물약, 장비 파괴 보호권(35단계까지 파괴 방지, 3,000G), 파괴 완화권(15단계 이상, 파괴 시 -10단계, 1,000G)을 구매할 수 있으며, 최고 도달 레벨(10·20·30단계)에 따라 [검 상점]에서 해당 단계 검을 직접 구매할 수 있습니다.</li>
                     <li><strong>희생, 보관 &amp; 재물:</strong> 11단계 이상의 검을 희생하면 퀴즈와 검 파견(자동·클릭) 배율이 영구 증가합니다. 인벤토리에 보관한 검은 꺼내 쓰거나 <strong>[검 재물로 바치기]</strong>로 소모해 강화 성공 확률 증가·실패 확률 감소 효과를 얻을 수 있습니다.</li>
                     <li><strong>검 파견 (방치형 &amp; 클릭):</strong> 퀴즈 10문제를 맞히면 해금됩니다. [돈벌기] 탭에서 Lv.1 이상의 검을 파견하면 일정 간격으로 자동 타격해 골드를 벌어오며, 파견된 검을 클릭해 보물 상자를 직접 타격하면 골드(배율 적용)와 일정 확률로 대박 골드·장비 파괴 보호권을 얻을 수 있습니다. (슬롯 1개, 언제든 회수 가능)</li>
-                    <li><strong>피버 타임:</strong> 강화 시 '유지'가 5연속 나오면 3초간 골드 소모 없이 0.5초마다 광클 강화가 가능합니다!</li>
+                    <li><strong>피버 타임 &amp; 연패 보너스:</strong> 강화 시 '유지'가 3연속 나오면 3초간 골드 소모 없이 0.5초마다 광클 강화가 가능하며, <strong>'실패'가 3연속</strong> 나오면 다음 강화 1회가 <strong>무료</strong>로 적용됩니다!</li>
                     <li><strong>갈래길 루트:</strong> 10강에서 강화 성공 시 <strong>기본루트</strong>, <strong>동율루트</strong>, <strong>애니루트(3,000G로 영구 해금)</strong>, <strong>동아리루트A·B(각 2,000G로 영구 해금)</strong> 중 원하는 루트(11~40강, 초월구간 포함)를 선택할 수 있으며, 각 루트마다 고유한 최종 40강 전설의 검이 존재합니다.</li>
                     <li><strong>파괴 구원 &amp; 누적 보상:</strong> 29강 이하에서는 파괴 판정 시 <strong>100% 확률</strong>(조력자 20% · 긴급 퀴즈 60% · 동전 뒤집기 20%)로 구원 이벤트가 발동하며, 30강 이상에서는 기존처럼 <strong>10% 확률</strong>로 각 루트별 조력자(대장장이·설악중 서동율·애니 명대사 패러디)가 난입해 파괴를 무효화하고, <strong>30% 확률</strong>로 30초 제한 시간의 <strong>긴급 과학 퀴즈</strong>가 발동하며(정답 시 생존, 오답·시간 초과 시 파괴), <strong>10% 확률</strong>로 <strong>동전 뒤집기</strong>가 발동해 1/2 확률로 앞면(파괴 방지) 또는 뒷면(파괴)이 결정됩니다. 또한 한 게임 동안 <strong>누적 파괴 5회마다 장비 파괴 보호권 1개</strong>가 자동 지급됩니다.</li>
                     <li><strong>검 디자인:</strong> 17강~34강(동율루트) 검 디자인 - 설악중 서동율</li>
@@ -672,6 +692,7 @@
 
                 <div id="content-earn">
                     <button id="btn-quiz-gold" onclick="openQuiz()">📝 퀴즈로 돈벌기 (x1.0)</button>
+                    <button id="btn-review-wrong" type="button" onclick="openReviewQuiz()" style="display:none;">📓 오답 노트 복습 (<span id="wrong-note-count">0</span>)</button>
                     <div id="dispatch-box">
                         <div class="dispatch-header">
                             <span>🧰 검 파견 (보물 상자)</span>
@@ -734,8 +755,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=35.6"></script>
-    <script src="game.js?v=35.6"></script>
+    <script src="swords-data.js?v=35.9"></script>
+    <script src="game.js?v=35.9"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -805,7 +826,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.6';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.9';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1068,7 +1089,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.6');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.9');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);
@@ -1126,7 +1147,7 @@
                     lastAction: payload.lastAction || '활동 중',
                     lastActiveAt: Date.now(),
                     quizTitle: payload.quizTitle || '',
-                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.6')
+                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.9')
                 }, { merge: true });
             } catch (err) {
                 console.warn('실시간 현황 전송 실패:', err);
@@ -1166,6 +1187,17 @@
             } catch (err) {
                 console.warn('선물 수령 확인 처리 실패:', err);
             }
+        };
+
+        let unsubClassroomControl = null;
+        window.subscribeClassroomControl = (onControlUpdate) => {
+            if (typeof onControlUpdate !== 'function' || unsubClassroomControl) return;
+            const ctrlRef = doc(db, 'live_status', '_classroom_control');
+            unsubClassroomControl = onSnapshot(ctrlRef, (snap) => {
+                onControlUpdate(snap.exists() ? snap.data() : null);
+            }, (err) => {
+                console.warn('수업 통제 수신 오류:', err);
+            });
         };
 
         if (typeof window.onFirebaseModuleReady === 'function') {

@@ -2083,7 +2083,7 @@
         }
 
         /* =========================================================
-           v35.6 B안: 3단 대시보드형 UI 최적화 오버라이드
+           v35.9 B안: 3단 대시보드형 UI 최적화 오버라이드
            ========================================================= */
         body {
             padding-top: 64px;
@@ -2774,7 +2774,7 @@
 
 
 /* =====================================================================
-   v35.6  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
+   v35.9  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
    1.토큰 2.배경/버튼 3.HUD 4.타이틀 5.레이아웃 6.카드 7.무대 8.확률/강화버튼
    9.아이템/탭/상점 10.파견 11.모달 12.퀴즈 13.랭킹/도감 14.반응형
    ===================================================================== */
@@ -3336,7 +3336,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     #hud-student-badge { font-size: .74rem !important; padding: 3px 8px; }
 }
 
-/* ---------- 16. v35.6 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
+/* ---------- 16. v35.9 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
 #title-box.teacher-mode {
     max-width: 960px !important;
 }
@@ -3422,7 +3422,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     }
 }
 
-/* ---------- 17. v35.6 교사 선물 수신 알림 토스트 ---------- */
+/* ---------- 17. v35.9 교사 선물 수신 알림 토스트 ---------- */
 #teacher-gift-toast {
     position: fixed;
     top: 74px;
@@ -3468,7 +3468,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     font-weight: 600;
 }
 
-/* ---------- 18. v35.6 다크모드 / 라이트모드 테마 ---------- */
+/* ---------- 18. v35.9 다크모드 / 라이트모드 테마 ---------- */
 #title-box { position: relative; }
 #title-theme-btn {
     position: absolute;
@@ -3719,7 +3719,7 @@ body.light-mode #teacher-gift-toast .gift-toast-title { color: #b45309; text-sha
 body.light-mode #teacher-gift-toast .gift-toast-body { color: #1e293b; }
 body.light-mode #teacher-gift-toast .gift-toast-msg { color: #0369a1; }
 
-/* ---------- 19. v35.6 저사양 태블릿 스크롤·렌더링 최적화 ---------- */
+/* ---------- 19. v35.9 저사양 태블릿 스크롤·렌더링 최적화 ---------- */
 #bg-fx { display: none !important; animation: none !important; }
 .stage-floor { animation: none !important; }
 .title-sword { animation: none !important; filter: none !important; }
@@ -3763,3 +3763,157 @@ body #tier-lock-overlay {
 #help-modal, #dict-modal, #ranking-modal {
     background: rgba(4, 7, 26, .86) !important;
 }
+
+/* ---------- 20. v35.9 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 · 오답 노트 ---------- */
+#classroom-pause-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: rgba(6, 10, 28, .92);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+#classroom-pause-overlay.active { display: flex; }
+.pause-card {
+    max-width: 460px;
+    width: 100%;
+    background: linear-gradient(180deg, #1b2559, #10173a);
+    border: 2px solid #ffd23f;
+    border-radius: 24px;
+    padding: 32px 24px;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+.pause-ico { font-size: 3.4rem; margin-bottom: 10px; }
+.pause-card h2 {
+    margin: 0 0 10px;
+    font-family: var(--g-font-display);
+    font-size: 2rem;
+    color: #ffd23f;
+}
+.pause-card p {
+    margin: 0 0 14px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #eef3ff;
+    word-break: keep-all;
+}
+.pause-sub { font-size: .88rem; color: #9fb1e0; }
+
+#classroom-notice-banner {
+    position: fixed;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    z-index: 5800;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 92vw;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    border: 2px solid #7dd3fc;
+    color: #fff;
+    font-size: .98rem;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+}
+#classroom-notice-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+#classroom-notice-banner button {
+    background: rgba(255, 255, 255, .2) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    width: 26px;
+    height: 26px;
+    padding: 0 !important;
+    font-size: .85rem;
+    cursor: pointer;
+    box-shadow: none !important;
+}
+
+#classroom-live-strip {
+    width: 100%;
+    max-width: 1220px;
+    margin: 6px auto 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 10;
+}
+#class-event-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, .35);
+}
+#class-mission-bar {
+    flex: 1;
+    min-width: 260px;
+    max-width: 640px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(20, 28, 68, .92);
+    border: 1.5px solid rgba(63, 208, 255, .45);
+    color: #eef3ff;
+    font-size: .85rem;
+    font-weight: 700;
+}
+body.light-mode #class-mission-bar {
+    background: rgba(255, 255, 255, .96);
+    border-color: #38bdf8;
+    color: #0f172a;
+}
+.mission-track {
+    flex: 1;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    overflow: hidden;
+}
+body.light-mode .mission-track { background: #e2e8f0; }
+#class-mission-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    border-radius: 999px;
+    transition: width .35s ease;
+}
+
+#btn-review-wrong {
+    width: 100%;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(180deg, #fb923c, #ea580c) !important;
+    color: #fff !important;
+    border: 0 !important;
+    font-size: .95rem !important;
+    font-weight: 800;
+    box-shadow: 0 3px 0 #9a3412 !important;
+    cursor: pointer;
+}
+#btn-review-wrong:hover { filter: brightness(1.06); }

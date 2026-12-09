@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 교사용 실시간 현황판 v35.6 -->
+<!-- 검강화게임 교사용 실시간 현황판 v35.9 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -155,6 +155,47 @@
         .kpi-value {
             font-size: 1.55rem;
             font-weight: 900;
+        }
+
+        /* Classroom Control Bar (v35.9) */
+        .control-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .control-panel-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-pause-on {
+            background: rgba(239, 68, 68, 0.25) !important;
+            color: #fca5a5 !important;
+            border-color: #ef4444 !important;
+        }
+        .btn-event {
+            background: rgba(167, 139, 250, 0.16);
+            color: #ddd6fe;
+            border-color: rgba(167, 139, 250, 0.45);
+        }
+        .btn-event:hover { background: rgba(167, 139, 250, 0.28); }
+        body.light-mode .btn-event { background: #ede9fe; color: #5b21b6; border-color: #a78bfa; }
+        .mission-status-pill {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--accent);
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
         }
 
         /* Controls Bar */
@@ -481,6 +522,22 @@
             </div>
         </section>
 
+        <section class="control-panel">
+            <div class="control-panel-group">
+                <span class="filter-label">🎛️ 수업 통제</span>
+                <button class="btn" id="btn-toggle-pause">⏸️ 화면 일시정지</button>
+                <button class="btn" id="btn-send-notice">📢 공지 보내기</button>
+                <button class="btn btn-event" id="btn-event-double">⚡ 1분 골드 2배</button>
+                <button class="btn btn-event" id="btn-event-fever">🌈 30초 피버 타임</button>
+            </div>
+            <div class="control-panel-group">
+                <span class="filter-label">🎯 학급 공동 미션</span>
+                <span id="dash-mission-status" class="mission-status-pill" style="display:none;">진행 중</span>
+                <button class="btn btn-gift" id="btn-start-mission">🎯 미션 시작</button>
+                <button class="btn btn-danger" id="btn-stop-mission" style="display:none;">미션 종료</button>
+            </div>
+        </section>
+
         <section class="controls">
             <div class="filter-group">
                 <span class="filter-label">학년</span>
@@ -600,6 +657,7 @@
         const db = getFirestore(app);
 
         let allStudents = [];
+        let classroomControl = {};
         let viewMode = 'table'; // 'table' | 'cards'
 
         const ROUTE_LABELS = {
@@ -764,10 +822,18 @@
         // Firestore realtime subscription
         onSnapshot(collection(db, 'live_status'), (snap) => {
             allStudents = [];
-            snap.forEach(d => allStudents.push({ _docId: d.id, ...d.data() }));
+            classroomControl = {};
+            snap.forEach(d => {
+                if (d.id === '_classroom_control') {
+                    classroomControl = d.data() || {};
+                } else {
+                    allStudents.push({ _docId: d.id, ...d.data() });
+                }
+            });
             document.getElementById('conn-badge').innerHTML = '<span class="live-dot"></span>LIVE 실시간 수신 중';
             refreshClassDropdown();
             renderDashboard();
+            syncClassroomControlUI();
         }, (err) => {
             console.error(err);
             document.getElementById('conn-badge').innerHTML = '⚠️ 연결 오류 (Firestore 규칙 확인)';
@@ -954,6 +1020,118 @@
             const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
             applyDashTheme(next);
             try { localStorage.setItem(DASH_THEME_KEY, next); } catch (e) { /* 무시 */ }
+        });
+
+        // --- 수업 통제 · 공지 · 돌발 이벤트 · 학급 공동 미션 제어 (v35.9) ---
+        const CTRL_DOC_REF = doc(db, 'live_status', '_classroom_control');
+        let lastSyncedMissionCurrent = -1;
+
+        function getTotalClassProblemsSolved() {
+            return allStudents.reduce((sum, s) => sum + Number(s.problemsSolved || 0), 0);
+        }
+
+        function syncClassroomControlUI() {
+            const pauseBtn = document.getElementById('btn-toggle-pause');
+            if (pauseBtn) {
+                if (classroomControl.paused) {
+                    pauseBtn.innerText = '▶️ 일시정지 해제';
+                    pauseBtn.classList.add('btn-pause-on');
+                } else {
+                    pauseBtn.innerText = '⏸️ 화면 일시정지';
+                    pauseBtn.classList.remove('btn-pause-on');
+                }
+            }
+
+            const m = classroomControl.mission;
+            const statusEl = document.getElementById('dash-mission-status');
+            const stopBtn = document.getElementById('btn-stop-mission');
+            if (m && m.active) {
+                const baseline = Number(m.baseline || 0);
+                const cur = Math.max(0, getTotalClassProblemsSolved() - baseline);
+                const target = Math.max(1, Number(m.target || 100));
+                const done = m.completed || cur >= target;
+                if (statusEl) {
+                    statusEl.style.display = 'inline-block';
+                    statusEl.innerText = done ? `🎉 달성 완료! (${cur}/${target})` : `${m.title || '미션'}: ${cur}/${target}`;
+                }
+                if (stopBtn) stopBtn.style.display = 'inline-block';
+
+                if (cur !== Number(m.current || 0) && cur !== lastSyncedMissionCurrent) {
+                    lastSyncedMissionCurrent = cur;
+                    setDoc(CTRL_DOC_REF, {
+                        mission: { ...m, current: cur, completed: done }
+                    }, { merge: true }).catch(() => {});
+                }
+            } else {
+                if (statusEl) statusEl.style.display = 'none';
+                if (stopBtn) stopBtn.style.display = 'none';
+            }
+        }
+
+        document.getElementById('btn-toggle-pause').addEventListener('click', async () => {
+            const nextPaused = !classroomControl.paused;
+            let msg = '선생님을 봐주세요.';
+            if (nextPaused) {
+                const input = prompt('학생 화면에 띄울 안내 문구를 입력하세요:', '잠시 멈춤! 선생님을 봐주세요.');
+                if (input === null) return;
+                msg = input.trim() || '선생님을 봐주세요.';
+            }
+            await setDoc(CTRL_DOC_REF, { paused: nextPaused, pauseMessage: msg }, { merge: true });
+            showDashToast(nextPaused ? '⏸️ 모든 학생 화면을 일시정지했습니다.' : '▶️ 일시정지를 해제했습니다.');
+        });
+
+        document.getElementById('btn-send-notice').addEventListener('click', async () => {
+            const text = prompt('전체 학생에게 보낼 공지 내용을 입력하세요:', '종료 3분 전입니다! 랭킹을 등록해 주세요.');
+            if (!text || !text.trim()) return;
+            await setDoc(CTRL_DOC_REF, {
+                notice: { id: 'notice_' + Date.now(), text: text.trim(), sentAt: Date.now() }
+            }, { merge: true });
+            showDashToast('📢 전체 공지를 전송했습니다!');
+        });
+
+        document.getElementById('btn-event-double').addEventListener('click', async () => {
+            await setDoc(CTRL_DOC_REF, {
+                event: { id: 'ev_' + Date.now(), type: 'DOUBLE_GOLD', endsAt: Date.now() + 60000 }
+            }, { merge: true });
+            showDashToast('⚡ 1분간 퀴즈 골드 2배 이벤트를 발동했습니다!');
+        });
+
+        document.getElementById('btn-event-fever').addEventListener('click', async () => {
+            await setDoc(CTRL_DOC_REF, {
+                event: { id: 'ev_' + Date.now(), type: 'FEVER', endsAt: Date.now() + 30000 }
+            }, { merge: true });
+            showDashToast('🌈 30초간 전체 피버 타임을 발동했습니다!');
+        });
+
+        document.getElementById('btn-start-mission').addEventListener('click', async () => {
+            const targetStr = prompt('우리 반 전체 목표 퀴즈 풀이 수(추가 문제 수)를 입력하세요:', '100');
+            if (!targetStr) return;
+            const target = parseInt(targetStr, 10);
+            if (!Number.isFinite(target) || target < 1) {
+                alert('1 이상의 숫자를 입력해 주세요.');
+                return;
+            }
+            const baseline = getTotalClassProblemsSolved();
+            lastSyncedMissionCurrent = 0;
+            await setDoc(CTRL_DOC_REF, {
+                mission: {
+                    id: 'mission_' + Date.now(),
+                    active: true,
+                    title: `우리 반 퀴즈 ${target}문제 풀기`,
+                    target,
+                    baseline,
+                    current: 0,
+                    rewardType: 'protect',
+                    rewardAmount: 1,
+                    completed: false
+                }
+            }, { merge: true });
+            showDashToast(`🎯 학급 공동 미션(목표 ${target}문제 · 보상 파괴 보호권 1개)을 시작했습니다!`);
+        });
+
+        document.getElementById('btn-stop-mission').addEventListener('click', async () => {
+            await setDoc(CTRL_DOC_REF, { mission: { active: false } }, { merge: true });
+            showDashToast('🎯 학급 공동 미션을 종료했습니다.');
         });
 
         // 1-second clock & elapsed time refresh
