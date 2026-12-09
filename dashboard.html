@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 교사용 실시간 현황판 v35.9 -->
+<!-- 검강화게임 교사용 실시간 현황판 v35.11 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -44,6 +44,10 @@
         body.light-mode .gift-target-box { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
         body.light-mode .modal-header h2 { color: #b45309; }
         body.light-mode .dash-toast { background: #ffffff; color: #15803d; }
+        html:fullscreen, html:-webkit-full-screen {
+            background: var(--bg);
+            overflow-y: auto;
+        }
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -157,7 +161,7 @@
             font-weight: 900;
         }
 
-        /* Classroom Control Bar (v35.9) */
+        /* Classroom Control Bar (v35.11) */
         .control-panel {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -489,6 +493,7 @@
             <div class="header-right">
                 <span id="clock-display">--:--:--</span>
                 <button class="btn" id="btn-dash-theme">☀️ 라이트모드</button>
+                <button class="btn" id="btn-dash-fullscreen" title="전체화면 전환">⛶ 전체화면</button>
                 <button class="btn btn-gift" id="btn-bulk-gift">🎁 반 전체 일괄 선물</button>
                 <button class="btn" onclick="window.open('index.html', '_blank')">🎮 게임 열기</button>
                 <button class="btn btn-danger" id="btn-clear-class">🗑️ 현재 필터 기록 초기화</button>
@@ -1022,7 +1027,36 @@
             try { localStorage.setItem(DASH_THEME_KEY, next); } catch (e) { /* 무시 */ }
         });
 
-        // --- 수업 통제 · 공지 · 돌발 이벤트 · 학급 공동 미션 제어 (v35.9) ---
+        // 전체화면 전환 (TV·전자칠판 수업용, ESC 키 해제 자동 감지)
+        const fsBtn = document.getElementById('btn-dash-fullscreen');
+        function updateDashFullscreenBtn() {
+            if (!fsBtn) return;
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            fsBtn.innerText = isFs ? '✕ 전체화면 종료' : '⛶ 전체화면';
+            fsBtn.classList.toggle('btn-active', isFs);
+        }
+        if (fsBtn) {
+            fsBtn.addEventListener('click', async () => {
+                const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                try {
+                    if (!isFs) {
+                        const el = document.documentElement;
+                        if (el.requestFullscreen) await el.requestFullscreen();
+                        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                    } else {
+                        if (document.exitFullscreen) await document.exitFullscreen();
+                        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                    }
+                } catch (err) {
+                    console.warn('전체화면 전환 실패:', err);
+                }
+            });
+            document.addEventListener('fullscreenchange', updateDashFullscreenBtn);
+            document.addEventListener('webkitfullscreenchange', updateDashFullscreenBtn);
+            updateDashFullscreenBtn();
+        }
+
+        // --- 수업 통제 · 공지 · 돌발 이벤트 · 학급 공동 미션 제어 (v35.11) ---
         const CTRL_DOC_REF = doc(db, 'live_status', '_classroom_control');
         let lastSyncedMissionCurrent = -1;
 

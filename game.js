@@ -1,6 +1,6 @@
-/* 검강화게임 v35.9 - 핵심 게임 로직 */
+/* 검강화게임 v35.11 - 핵심 게임 로직 */
 /** --- 게임 버전 정보 --- */
-        const GAME_VERSION = 'v35.9';
+        const GAME_VERSION = 'v35.11';
 
         /** --- 기본 탑재 퀴즈 (구구단) --- */
         const BUILTIN_DEFAULT_QUIZ_KEY = '__builtin_gugudan__';
@@ -405,7 +405,7 @@
             if (btn) btn.innerHTML = soundEnabled ? '<span class="hud-ico">🔊</span><span class="hud-lbl">효과음</span>' : '<span class="hud-ico">🔇</span><span class="hud-lbl">음소거</span>';
         }
 
-        /** --- 다크모드 / 라이트모드 전환 (v35.9) --- */
+        /** --- 다크모드 / 라이트모드 전환 (v35.11) --- */
         const THEME_STORAGE_KEY = 'sword_ui_theme_v1';
         function applyTheme(theme) {
             const isLight = theme === 'light';
@@ -838,6 +838,7 @@
                 maintainStreak,
                 failStreak,
                 freeEnhanceCount,
+                wrongQuizList,
                 playerStats,
                 totalGoldEarned: playerStats.totalGoldEarned
             };
@@ -884,6 +885,8 @@
             maintainStreak = Number(state.maintainStreak) || 0;
             failStreak = Number(state.failStreak) || 0;
             freeEnhanceCount = Number(state.freeEnhanceCount) || 0;
+            wrongQuizList = Array.isArray(state.wrongQuizList) ? state.wrongQuizList : [];
+            updateWrongNoteUI();
             if (state.playerStats && typeof state.playerStats === 'object') {
                 playerStats = { ...playerStats, ...state.playerStats };
             }
@@ -1514,8 +1517,10 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const btn = document.getElementById('btn-review-wrong');
             const cntEl = document.getElementById('wrong-note-count');
             if (!btn || !cntEl) return;
-            cntEl.innerText = wrongQuizList.length;
-            btn.style.display = wrongQuizList.length > 0 ? 'block' : 'none';
+            const count = wrongQuizList.length;
+            cntEl.innerText = count;
+            btn.disabled = (count === 0);
+            btn.title = count > 0 ? `틀린 문제 ${count}개를 다시 풀어보세요!` : '오답 노트에 저장된 문제가 없습니다.';
         }
 
         function recordWrongQuiz(qObj) {
@@ -1889,6 +1894,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                     successActions.style.display = 'flex';
                     finalizeRescueQuiz(true);
                 } else {
+                    if (currentQuiz) recordWrongQuiz(currentQuiz);
                     finalizeRescueQuiz(false, '오답');
                 }
                 return;
@@ -1998,6 +2004,18 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                         successActions.innerHTML = `<button class="quiz-btn" onclick="closeQuiz()" style="background:#27ae60; color:white; margin:0; flex:1;">검 강화하러 가기</button>`;
                     }
                     updateTierLockUI();
+                } else if (isReviewQuiz) {
+                    const remainCount = wrongQuizList.length;
+                    resultMsg.innerHTML = remainCount > 0
+                        ? `정답입니다! 오답 노트에서 제거되었습니다.<br>(+${reward}G & ⚡ 성공 물약 1개 · 남은 오답: <strong>${remainCount}개</strong>)`
+                        : `정답입니다! 🎉 모든 오답 노트를 완료했습니다!<br>(+${reward}G & ⚡ 성공 물약 1개)`;
+                    updateQuizAccuracyUI();
+                    successActions.innerHTML = remainCount > 0
+                        ? `
+                            <button class="quiz-btn" onclick="startRandomQuiz()" style="background:#27ae60; color:white; margin:0; flex:1;">다음 오답 풀기 (${remainCount})</button>
+                            <button class="quiz-btn" onclick="closeQuiz()" style="background:#e74c3c; color:white; margin:0; flex:1;">그만 풀기</button>
+                        `
+                        : `<button class="quiz-btn" onclick="closeQuiz()" style="background:#27ae60; color:white; margin:0; flex:1;">오답 복습 완료 (닫기)</button>`;
                 } else {
                     const accTag = accInfo.isApplied ? ` · 정답률 x${accInfo.mult.toFixed(1)}` : '';
                     resultMsg.innerHTML = streakRewardMsg
@@ -2016,6 +2034,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
                 triggerAutoSave();
             } else {
                 if (isRequiredQuiz) {
+                    if (currentQuiz) recordWrongQuiz(currentQuiz);
                     if (pendingUnlockTier && pendingUnlockTier.cap === 0) {
                         if (pendingRequiredUnit) {
                             const unitQs = getRequiredQuestionsForUnit(pendingRequiredUnit);
@@ -5074,7 +5093,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             });
         }
 
-        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.9) --- */
+        /** --- 교사 선물 실시간 수신 및 적용 로직 (v35.11) --- */
         const claimedTeacherGiftIds = new Set();
         let giftToastTimerId = null;
 
@@ -5153,7 +5172,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             }
         }
 
-        /** --- 교사 실시간 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 (v35.9) --- */
+        /** --- 교사 실시간 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 (v35.11) --- */
         let activeDoubleGoldEndsAt = 0;
         let lastSeenNoticeId = null;
         let lastClaimedEventId = null;
@@ -5956,6 +5975,7 @@ Lv.${lostLvl} ${lostName}이(가) 결국 파괴되었습니다...${rewardLine}`;
             const vBadge = document.getElementById('version-badge');
             if (vBadge) vBadge.innerText = GAME_VERSION;
             initTheme();
+        updateWrongNoteUI();
         loadSavedStudentProfile();
         initQuizSelector();
             updateGoldUI();

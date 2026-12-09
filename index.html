@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v35.9 : Modern Game UI -->
+<!-- 검강화게임 v35.11 : Modern Game UI -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=35.9">
+    <link rel="stylesheet" href="style.css?v=35.11">
 </head>
 <body>
     <div id="bg-fx" aria-hidden="true"></div>
@@ -35,7 +35,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환"><span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span></button>
         </div>
     </nav>
-    <div id="version-badge">v35.9</div>
+    <div id="version-badge">v35.11</div>
     <div id="teacher-gift-toast" aria-live="polite"></div>
     <div id="classroom-notice-banner" aria-live="polite">
         <span id="classroom-notice-text"></span>
@@ -692,7 +692,7 @@
 
                 <div id="content-earn">
                     <button id="btn-quiz-gold" onclick="openQuiz()">📝 퀴즈로 돈벌기 (x1.0)</button>
-                    <button id="btn-review-wrong" type="button" onclick="openReviewQuiz()" style="display:none;">📓 오답 노트 복습 (<span id="wrong-note-count">0</span>)</button>
+                    <button id="btn-review-wrong" type="button" onclick="openReviewQuiz()" disabled>📓 오답 노트 (<span id="wrong-note-count">0</span>)</button>
                     <div id="dispatch-box">
                         <div class="dispatch-header">
                             <span>🧰 검 파견 (보물 상자)</span>
@@ -755,8 +755,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=35.9"></script>
-    <script src="game.js?v=35.9"></script>
+    <script src="swords-data.js?v=35.11"></script>
+    <script src="game.js?v=35.11"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -826,7 +826,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.9';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.11';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1089,7 +1089,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.9');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.11');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);
@@ -1147,7 +1147,7 @@
                     lastAction: payload.lastAction || '활동 중',
                     lastActiveAt: Date.now(),
                     quizTitle: payload.quizTitle || '',
-                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.9')
+                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.11')
                 }, { merge: true });
             } catch (err) {
                 console.warn('실시간 현황 전송 실패:', err);
