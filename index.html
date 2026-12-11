@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 v35.11 : Modern Game UI -->
+<!-- 검강화게임 v35.16 : Modern Game UI -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- QR 코드 생성 라이브러리 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=35.11">
+    <link rel="stylesheet" href="style.css?v=35.16">
 </head>
 <body>
     <div id="bg-fx" aria-hidden="true"></div>
@@ -35,7 +35,7 @@
             <button id="fullscreen-btn" class="hud-btn" onclick="toggleFullscreen()" title="전체화면 전환"><span class="hud-ico">⛶</span><span class="hud-lbl">전체화면</span></button>
         </div>
     </nav>
-    <div id="version-badge">v35.11</div>
+    <div id="version-badge">v35.16</div>
     <div id="teacher-gift-toast" aria-live="polite"></div>
     <div id="classroom-notice-banner" aria-live="polite">
         <span id="classroom-notice-text"></span>
@@ -47,6 +47,10 @@
             <h2 id="pause-overlay-title">잠시 멈춤!</h2>
             <p id="pause-overlay-msg">선생님을 봐주세요.</p>
             <div class="pause-sub">선생님이 일시정지를 해제하면 바로 이어서 진행됩니다.</div>
+            <div class="pause-teacher-actions">
+                <button type="button" onclick="emergencyUnlockPause()">🔑 교사용 비상 해제</button>
+                <button type="button" onclick="window.open('dashboard.html', '_blank')">📊 현황판 열기</button>
+            </div>
         </div>
     </div>
     <div id="classroom-live-strip" style="display:none;">
@@ -755,8 +759,8 @@
         </aside>
     </div>
 
-    <script src="swords-data.js?v=35.11"></script>
-    <script src="game.js?v=35.11"></script>
+    <script src="swords-data.js?v=35.16"></script>
+    <script src="game.js?v=35.16"></script>
 
     <!-- Firebase 실시간 랭킹 모듈 -->
     <script type="module">
@@ -826,7 +830,7 @@
         }
 
         function getVersionBucket(recordVersion) {
-            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.11';
+            const curVer = typeof GAME_VERSION !== 'undefined' ? String(GAME_VERSION) : 'v35.16';
             if (!recordVersion) return 'LEGACY';
             const recStr = String(recordVersion).trim();
             if (recStr === curVer) return 'CURRENT';
@@ -1089,7 +1093,7 @@
 
         window.submitFirebaseRanking = async (grade, classNum, number, stats) => {
             const isTeacher = (grade === 1206 && classNum === 1206 && number === 1206);
-            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.11');
+            const ver = stats.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.16');
             const docId = isTeacher ? `teacher-1206-${ver}` : `${grade}-${classNum}-${number}-${ver}`;
             const displayLabel = isTeacher ? '과학쌤' : `${grade}${classNum}${String(number).padStart(2, '0')}`;
             const docRef = doc(db, 'rankings', docId);
@@ -1147,7 +1151,7 @@
                     lastAction: payload.lastAction || '활동 중',
                     lastActiveAt: Date.now(),
                     quizTitle: payload.quizTitle || '',
-                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.11')
+                    version: payload.version || (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : 'v35.16')
                 }, { merge: true });
             } catch (err) {
                 console.warn('실시간 현황 전송 실패:', err);
@@ -1190,6 +1194,11 @@
         };
 
         let unsubClassroomControl = null;
+        window.clearClassroomPause = async () => {
+            const ctrlRef = doc(db, 'live_status', '_classroom_control');
+            await setDoc(ctrlRef, { paused: false, pausedAt: 0 }, { merge: true });
+        };
+
         window.subscribeClassroomControl = (onControlUpdate) => {
             if (typeof onControlUpdate !== 'function' || unsubClassroomControl) return;
             const ctrlRef = doc(db, 'live_status', '_classroom_control');

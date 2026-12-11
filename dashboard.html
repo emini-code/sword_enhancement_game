@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 검강화게임 교사용 실시간 현황판 v35.11 -->
+<!-- 검강화게임 교사용 실시간 현황판 v35.16 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -161,7 +161,7 @@
             font-weight: 900;
         }
 
-        /* Classroom Control Bar (v35.11) */
+        /* Classroom Control Bar (v35.16) */
         .control-panel {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -1056,7 +1056,7 @@
             updateDashFullscreenBtn();
         }
 
-        // --- 수업 통제 · 공지 · 돌발 이벤트 · 학급 공동 미션 제어 (v35.11) ---
+        // --- 수업 통제 · 공지 · 돌발 이벤트 · 학급 공동 미션 제어 (v35.16) ---
         const CTRL_DOC_REF = doc(db, 'live_status', '_classroom_control');
         let lastSyncedMissionCurrent = -1;
 
@@ -1110,7 +1110,7 @@
                 if (input === null) return;
                 msg = input.trim() || '선생님을 봐주세요.';
             }
-            await setDoc(CTRL_DOC_REF, { paused: nextPaused, pauseMessage: msg }, { merge: true });
+            await setDoc(CTRL_DOC_REF, { paused: nextPaused, pauseMessage: msg, pausedAt: nextPaused ? Date.now() : 0 }, { merge: true });
             showDashToast(nextPaused ? '⏸️ 모든 학생 화면을 일시정지했습니다.' : '▶️ 일시정지를 해제했습니다.');
         });
 
@@ -1166,6 +1166,14 @@
         document.getElementById('btn-stop-mission').addEventListener('click', async () => {
             await setDoc(CTRL_DOC_REF, { mission: { active: false } }, { merge: true });
             showDashToast('🎯 학급 공동 미션을 종료했습니다.');
+        });
+
+        // 일시정지 상태로 현황판 창을 닫으려 할 때 경고
+        window.addEventListener('beforeunload', (e) => {
+            if (classroomControl && classroomControl.paused) {
+                e.preventDefault();
+                e.returnValue = '학생 화면이 일시정지 상태입니다. 해제하지 않고 닫으시겠습니까?';
+            }
         });
 
         // 1-second clock & elapsed time refresh

@@ -2083,7 +2083,7 @@
         }
 
         /* =========================================================
-           v35.11 B안: 3단 대시보드형 UI 최적화 오버라이드
+           v35.16 B안: 3단 대시보드형 UI 최적화 오버라이드
            ========================================================= */
         body {
             padding-top: 64px;
@@ -2774,7 +2774,7 @@
 
 
 /* =====================================================================
-   v35.11  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
+   v35.16  MODERN GAME UI THEME  (기존 style.css 뒤에 덮어쓰는 디자인 레이어)
    1.토큰 2.배경/버튼 3.HUD 4.타이틀 5.레이아웃 6.카드 7.무대 8.확률/강화버튼
    9.아이템/탭/상점 10.파견 11.모달 12.퀴즈 13.랭킹/도감 14.반응형
    ===================================================================== */
@@ -3336,7 +3336,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     #hud-student-badge { font-size: .74rem !important; padding: 3px 8px; }
 }
 
-/* ---------- 16. v35.11 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
+/* ---------- 16. v35.16 타이틀 화면 좌우 2단 분할 레이아웃 ---------- */
 #title-box.teacher-mode {
     max-width: 960px !important;
 }
@@ -3422,7 +3422,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     }
 }
 
-/* ---------- 17. v35.11 교사 선물 수신 알림 토스트 ---------- */
+/* ---------- 17. v35.16 교사 선물 수신 알림 토스트 ---------- */
 #teacher-gift-toast {
     position: fixed;
     top: 74px;
@@ -3468,7 +3468,7 @@ body #btn-dispatch-action.locked-mode { background: rgba(255, 255, 255, .1) !imp
     font-weight: 600;
 }
 
-/* ---------- 18. v35.11 다크모드 / 라이트모드 테마 ---------- */
+/* ---------- 18. v35.16 다크모드 / 라이트모드 테마 ---------- */
 #title-box { position: relative; }
 #title-theme-btn {
     position: absolute;
@@ -3719,7 +3719,7 @@ body.light-mode #teacher-gift-toast .gift-toast-title { color: #b45309; text-sha
 body.light-mode #teacher-gift-toast .gift-toast-body { color: #1e293b; }
 body.light-mode #teacher-gift-toast .gift-toast-msg { color: #0369a1; }
 
-/* ---------- 19. v35.11 저사양 태블릿 스크롤·렌더링 최적화 ---------- */
+/* ---------- 19. v35.16 저사양 태블릿 스크롤·렌더링 최적화 ---------- */
 #bg-fx { display: none !important; animation: none !important; }
 .stage-floor { animation: none !important; }
 .title-sword { animation: none !important; filter: none !important; }
@@ -3764,7 +3764,7 @@ body #tier-lock-overlay {
     background: rgba(4, 7, 26, .86) !important;
 }
 
-/* ---------- 20. v35.11 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 · 오답 노트 ---------- */
+/* ---------- 20. v35.16 수업 통제 · 공지 · 돌발 이벤트 · 학급 미션 · 오답 노트 ---------- */
 #classroom-pause-overlay {
     display: none;
     position: fixed;
@@ -3802,6 +3802,29 @@ body #tier-lock-overlay {
     word-break: keep-all;
 }
 .pause-sub { font-size: .88rem; color: #9fb1e0; }
+.pause-teacher-actions {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+.pause-teacher-actions button {
+    background: rgba(255, 255, 255, .08) !important;
+    color: #9fb1e0 !important;
+    border: 1px solid rgba(255, 255, 255, .18) !important;
+    border-radius: 8px !important;
+    padding: 6px 12px !important;
+    font-size: .78rem !important;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none !important;
+}
+.pause-teacher-actions button:hover {
+    background: rgba(255, 255, 255, .16) !important;
+    color: #fff !important;
+}
 
 #classroom-notice-banner {
     position: fixed;
